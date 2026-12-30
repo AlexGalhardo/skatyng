@@ -1,0 +1,15 @@
+[serve.static]
+plugins = ["bun-plugin-tailwind"]
+
+[fmt]
+useTabs = true
+tabWidth = 4
+printWidth = 100
+semi = true
+singleQuote = false
+
+[lint]
+rules = {}
+
+[test]
+preload = []

@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.cache/
+*.tsbuildinfo
+
+# Logs & temporary captures
+*.log
+tmp/
+.screenshots/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*.log
+.idea/
