@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+	--font-display: "Arial Black", "Impact", "Segoe UI Black", system-ui, sans-serif;
+	--font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+	html,
+	body {
+		height: 100%;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		background-color: #164e63;
+		font-family: var(--font-sans);
+		user-select: none;
+		-webkit-user-select: none;
+		touch-action: none;
+	}
+}
+
+.skatyng-title {
+	letter-spacing: -0.04em;
+	-webkit-text-stroke: 3px #0f172a;
+	text-shadow:
+		0 6px 0 #0f172a,
+		0 14px 30px rgba(15, 23, 42, 0.55);
+}
+
+.arcade-pill {
+	border: 2px solid rgba(15, 23, 42, 0.92);
+	border-radius: 0.95rem;
+	box-shadow: 0 4px 0 rgba(15, 23, 42, 0.65);
+}
+
+.arcade-card {
+	border: 3px solid #0f172a;
+	border-radius: 1.4rem;
+	box-shadow:
+		0 10px 0 rgba(15, 23, 42, 0.85),
+		0 25px 50px rgba(2, 6, 23, 0.65);
+}
+
+.arcade-btn {
+	cursor: pointer;
+	border: 2px solid #0f172a;
+	box-shadow: 0 4px 0 #0f172a;
+	transition:
+		transform 0.08s ease,
+		box-shadow 0.08s ease,
+		filter 0.12s ease;
+}
+
+.arcade-btn:hover {
+	filter: brightness(1.06);
+}
+
+.arcade-btn:active {
+	transform: translateY(2px);
+	box-shadow: 0 2px 0 #0f172a;
+}
+
+.arcade-btn-primary {
+	cursor: pointer;
+	border: 3px solid #0f172a;
+	box-shadow:
+		0 6px 0 #0f172a,
+		0 14px 28px rgba(245, 158, 11, 0.45);
+	transition:
+		transform 0.08s ease,
+		box-shadow 0.08s ease,
+		filter 0.12s ease;
+}
+
+.arcade-btn-primary:hover {
+	transform: translateY(-2px);
+	filter: brightness(1.05);
+	box-shadow:
+		0 8px 0 #0f172a,
+		0 18px 34px rgba(245, 158, 11, 0.55);
+}
+
+.arcade-btn-primary:active {
+	transform: translateY(3px);
+	box-shadow: 0 3px 0 #0f172a;
+}
+
+@keyframes toastPop {
+	0% {
+		opacity: 0;
+		transform: translateY(14px) scale(0.86);
+	}
+	18% {
+		opacity: 1;
+		transform: translateY(0) scale(1.04);
+	}
+	78% {
+		opacity: 1;
+		transform: translateY(-4px) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-18px) scale(0.95);
+	}
+}
+
+.toast-pop {
+	animation: toastPop 1.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
