@@ -64,6 +64,7 @@ export class UIManager {
 	private hudBiomeEl!: HTMLElement;
 	private hudElevationEl!: HTMLElement;
 	private hudWeatherEl!: HTMLElement;
+	private hudFpsEl!: HTMLElement;
 	private hudBotBadgeEl!: HTMLElement;
 	private hudPowerUpsEl!: HTMLElement;
 	private hudShieldBtn!: HTMLButtonElement;
@@ -158,6 +159,9 @@ export class UIManager {
 						</div>
 						<div id="hud-version" class="arcade-pill bg-slate-950/75 px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider text-slate-300">
 							${APP_VERSION}
+						</div>
+						<div id="hud-fps" class="arcade-pill bg-slate-950/75 px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider text-emerald-300 tabular-nums">
+							60 FPS
 						</div>
 					</div>
 
@@ -379,37 +383,91 @@ export class UIManager {
 
 			<!-- Settings Modal -->
 			<div id="settings-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-				<div class="arcade-card w-full max-w-sm bg-slate-900 p-6 text-white">
+				<div class="arcade-card flex max-h-[88vh] w-full max-w-md flex-col bg-slate-900 p-6 text-white">
 					<div class="flex items-center justify-between">
 						<h2 class="font-display text-2xl font-black tracking-wide text-cyan-300 uppercase">Settings</h2>
 						<button id="btn-close-settings" type="button" class="arcade-btn rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-black text-white uppercase">
 							Done
 						</button>
 					</div>
-					<div class="mt-5 flex flex-col gap-3">
-						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-3">
+					<div class="mt-4 flex flex-1 flex-col gap-2.5 overflow-y-auto pr-1">
+						<div class="text-[11px] font-black tracking-widest text-cyan-300 uppercase">Graphics & Performance (60 FPS Target)</div>
+						<div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-800/80 p-3">
+							<label class="flex flex-col gap-1">
+								<span class="text-[11px] font-extrabold text-slate-300 uppercase">Preset</span>
+								<select id="opt-preset" class="rounded-lg bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+									<option value="low">Low (Max FPS)</option>
+									<option value="medium">Medium (Balanced)</option>
+									<option value="high">High (PBR + Bloom)</option>
+									<option value="ultra">Ultra (Full DPI)</option>
+								</select>
+							</label>
+							<label class="flex flex-col gap-1">
+								<span class="text-[11px] font-extrabold text-slate-300 uppercase">FPS Limit</span>
+								<select id="opt-fps-limit" class="rounded-lg bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+									<option value="60">60 FPS (Default)</option>
+									<option value="120">120 FPS</option>
+									<option value="0">Unlimited</option>
+								</select>
+							</label>
+						</div>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<div>
+								<div class="text-sm font-bold">Real-Time Shadows</div>
+								<div class="text-[11px] font-medium text-slate-400">Disable for +15–25% FPS on mobile/laptops</div>
+							</div>
+							<input id="opt-shadows" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+						</label>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<div>
+								<div class="text-sm font-bold">HDR Bloom & Post-FX</div>
+								<div class="text-[11px] font-medium text-slate-400">Selective sun, water & coin glow</div>
+							</div>
+							<input id="opt-bloom" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+						</label>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<div>
+								<div class="text-sm font-bold">Branch & Leaf Wind</div>
+								<div class="text-[11px] font-medium text-slate-400">Animate foliage & branches in the wind</div>
+							</div>
+							<input id="opt-wind" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+						</label>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<div>
+								<div class="text-sm font-bold">Weather & Speed Particles</div>
+								<div class="text-[11px] font-medium text-slate-400">Rain, snowfall, birds & wind streaks</div>
+							</div>
+							<input id="opt-weather" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+						</label>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<span class="text-sm font-bold">High-DPI Rendering</span>
+							<input id="opt-quality" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+						</label>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
+							<span class="text-sm font-bold">Show Live FPS Counter</span>
+							<input id="opt-show-fps" type="checkbox" class="h-5 w-5 accent-emerald-400" />
+						</label>
+
+						<div class="mt-2 text-[11px] font-black tracking-widest text-amber-300 uppercase">Gameplay & Audio</div>
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
 							<div>
 								<div class="text-sm font-bold">Synthetic SFX (Placeholder)</div>
 								<div class="text-[11px] font-medium text-slate-400">Muted by default — ElevenLabs planned</div>
 							</div>
 							<input id="opt-sfx" type="checkbox" class="h-5 w-5 accent-amber-400" />
 						</label>
-						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-3">
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
 							<div>
 								<div class="text-sm font-bold">Synthetic Arcade Song (Placeholder)</div>
 								<div class="text-[11px] font-medium text-slate-400">Muted by default — ElevenLabs planned</div>
 							</div>
 							<input id="opt-music" type="checkbox" class="h-5 w-5 accent-amber-400" />
 						</label>
-						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-3">
+						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-2.5">
 							<span class="text-sm font-bold">Camera Shake</span>
 							<input id="opt-shake" type="checkbox" class="h-5 w-5 accent-amber-400" />
 						</label>
-						<label class="flex cursor-pointer items-center justify-between rounded-xl bg-slate-800/80 px-4 py-3">
-							<span class="text-sm font-bold">High-DPI Graphics</span>
-							<input id="opt-quality" type="checkbox" class="h-5 w-5 accent-amber-400" />
-						</label>
-						<label class="flex cursor-pointer items-center justify-between rounded-xl border border-fuchsia-500/40 bg-fuchsia-950/40 px-4 py-3">
+						<label class="flex cursor-pointer items-center justify-between rounded-xl border border-fuchsia-500/40 bg-fuchsia-950/40 px-4 py-2.5">
 							<div>
 								<div class="text-sm font-bold text-fuchsia-200">See Bot Playing</div>
 								<div class="text-[11px] font-medium text-fuchsia-300/80">Watch the Expert AI skate live in real time</div>
@@ -439,6 +497,7 @@ export class UIManager {
 		this.hudBiomeEl = this.root.querySelector("#hud-biome")!;
 		this.hudElevationEl = this.root.querySelector("#hud-elevation")!;
 		this.hudWeatherEl = this.root.querySelector("#hud-weather")!;
+		this.hudFpsEl = this.root.querySelector("#hud-fps")!;
 		this.hudBotBadgeEl = this.root.querySelector("#hud-bot-badge")!;
 		this.hudPowerUpsEl = this.root.querySelector("#hud-powerups")!;
 		this.hudShieldBtn = this.root.querySelector("#btn-shield")!;
@@ -537,12 +596,79 @@ export class UIManager {
 		this.root.querySelector("#btn-pause-settings")?.addEventListener("click", openSettings);
 		this.root.querySelector("#btn-close-settings")?.addEventListener("click", closeSettings);
 
+		const presetSelect = this.root.querySelector<HTMLSelectElement>("#opt-preset")!;
+		const fpsLimitSelect = this.root.querySelector<HTMLSelectElement>("#opt-fps-limit")!;
+		const shadowsInput = this.root.querySelector<HTMLInputElement>("#opt-shadows")!;
+		const bloomInput = this.root.querySelector<HTMLInputElement>("#opt-bloom")!;
+		const windInput = this.root.querySelector<HTMLInputElement>("#opt-wind")!;
+		const weatherInput = this.root.querySelector<HTMLInputElement>("#opt-weather")!;
+		const showFpsInput = this.root.querySelector<HTMLInputElement>("#opt-show-fps")!;
 		const sfxInput = this.root.querySelector<HTMLInputElement>("#opt-sfx")!;
 		const musicInput = this.root.querySelector<HTMLInputElement>("#opt-music")!;
 		const shakeInput = this.root.querySelector<HTMLInputElement>("#opt-shake")!;
 		const qualityInput = this.root.querySelector<HTMLInputElement>("#opt-quality")!;
 		const watchBotInput = this.root.querySelector<HTMLInputElement>("#opt-watch-bot")!;
 
+		presetSelect.addEventListener("change", () => {
+			const preset = presetSelect.value as "low" | "medium" | "high" | "ultra";
+			if (preset === "low") {
+				this.callbacks.onUpdateSettings({
+					graphicsPreset: "low",
+					highQuality: false,
+					shadowsEnabled: false,
+					bloomEnabled: false,
+					windEnabled: false,
+					weatherEffectsEnabled: false,
+				});
+			} else if (preset === "medium") {
+				this.callbacks.onUpdateSettings({
+					graphicsPreset: "medium",
+					highQuality: true,
+					shadowsEnabled: true,
+					bloomEnabled: false,
+					windEnabled: true,
+					weatherEffectsEnabled: true,
+				});
+			} else if (preset === "high") {
+				this.callbacks.onUpdateSettings({
+					graphicsPreset: "high",
+					highQuality: true,
+					shadowsEnabled: true,
+					bloomEnabled: true,
+					windEnabled: true,
+					weatherEffectsEnabled: true,
+				});
+			} else {
+				this.callbacks.onUpdateSettings({
+					graphicsPreset: "ultra",
+					highQuality: true,
+					shadowsEnabled: true,
+					bloomEnabled: true,
+					windEnabled: true,
+					weatherEffectsEnabled: true,
+				});
+			}
+		});
+		fpsLimitSelect.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({
+				targetFps: Number(fpsLimitSelect.value) as 60 | 120 | 0,
+			}),
+		);
+		shadowsInput.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({ shadowsEnabled: shadowsInput.checked }),
+		);
+		bloomInput.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({ bloomEnabled: bloomInput.checked }),
+		);
+		windInput.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({ windEnabled: windInput.checked }),
+		);
+		weatherInput.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({ weatherEffectsEnabled: weatherInput.checked }),
+		);
+		showFpsInput.addEventListener("change", () =>
+			this.callbacks.onUpdateSettings({ showFpsCounter: showFpsInput.checked }),
+		);
 		sfxInput.addEventListener("change", () =>
 			this.callbacks.onUpdateSettings({ sfxEnabled: sfxInput.checked }),
 		);
@@ -558,6 +684,17 @@ export class UIManager {
 		watchBotInput.addEventListener("change", () =>
 			this.callbacks.onUpdateSettings({ watchBotEnabled: watchBotInput.checked }),
 		);
+	}
+
+	public setFpsCounterVisible(visible: boolean): void {
+		this.hudFpsEl.classList.toggle("hidden", !visible);
+	}
+
+	public updateFps(fps: number): void {
+		this.hudFpsEl.textContent = `${fps} FPS`;
+		this.hudFpsEl.classList.toggle("text-emerald-300", fps >= 55);
+		this.hudFpsEl.classList.toggle("text-amber-300", fps >= 35 && fps < 55);
+		this.hudFpsEl.classList.toggle("text-rose-400", fps < 35);
 	}
 
 	public toggleFullscreen(): void {
@@ -605,11 +742,25 @@ export class UIManager {
 		this.menuTotalCoinsEl.textContent = profile.coinBank.toLocaleString("en-US");
 		this.renderUpgrades(profile);
 
+		const presetSelect = this.root.querySelector<HTMLSelectElement>("#opt-preset")!;
+		const fpsLimitSelect = this.root.querySelector<HTMLSelectElement>("#opt-fps-limit")!;
+		const shadowsInput = this.root.querySelector<HTMLInputElement>("#opt-shadows")!;
+		const bloomInput = this.root.querySelector<HTMLInputElement>("#opt-bloom")!;
+		const windInput = this.root.querySelector<HTMLInputElement>("#opt-wind")!;
+		const weatherInput = this.root.querySelector<HTMLInputElement>("#opt-weather")!;
+		const showFpsInput = this.root.querySelector<HTMLInputElement>("#opt-show-fps")!;
 		const sfxInput = this.root.querySelector<HTMLInputElement>("#opt-sfx")!;
 		const musicInput = this.root.querySelector<HTMLInputElement>("#opt-music")!;
 		const shakeInput = this.root.querySelector<HTMLInputElement>("#opt-shake")!;
 		const qualityInput = this.root.querySelector<HTMLInputElement>("#opt-quality")!;
 		const watchBotInput = this.root.querySelector<HTMLInputElement>("#opt-watch-bot")!;
+		presetSelect.value = profile.settings.graphicsPreset;
+		fpsLimitSelect.value = String(profile.settings.targetFps);
+		shadowsInput.checked = profile.settings.shadowsEnabled;
+		bloomInput.checked = profile.settings.bloomEnabled;
+		windInput.checked = profile.settings.windEnabled;
+		weatherInput.checked = profile.settings.weatherEffectsEnabled;
+		showFpsInput.checked = profile.settings.showFpsCounter;
 		sfxInput.checked = profile.settings.sfxEnabled;
 		musicInput.checked = profile.settings.musicEnabled;
 		shakeInput.checked = profile.settings.cameraShakeEnabled;

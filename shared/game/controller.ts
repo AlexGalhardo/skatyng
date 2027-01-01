@@ -31,6 +31,9 @@ export class GameController {
 	private hitStopTimer = 0;
 	private recordedCurrentCrash = false;
 	private watchBotEnabled = false;
+	private targetFps: 60 | 120 | 0 = 60;
+	private fpsFrameCount = 0;
+	private fpsLastSampleTime = 0;
 	private expertBot: SkatyngPlaytestBot | null = null;
 
 	public constructor(canvasContainer: HTMLElement, uiRoot: HTMLElement) {
@@ -88,7 +91,16 @@ export class GameController {
 	private applySettings(settings: Readonly<PlayerSettings>): void {
 		this.audio.setPreferences(settings.sfxEnabled, settings.musicEnabled);
 		this.renderer.setCameraShakeEnabled(settings.cameraShakeEnabled);
-		this.renderer.setQuality(settings.highQuality);
+		this.renderer.applyGraphicsOptions({
+			highQuality: settings.highQuality,
+			graphicsPreset: settings.graphicsPreset,
+			shadowsEnabled: settings.shadowsEnabled,
+			bloomEnabled: settings.bloomEnabled,
+			windEnabled: settings.windEnabled,
+			weatherEffectsEnabled: settings.weatherEffectsEnabled,
+		});
+		this.targetFps = settings.targetFps;
+		this.ui.setFpsCounterVisible(settings.showFpsCounter);
 		this.watchBotEnabled = settings.watchBotEnabled;
 		this.ui.setBotModeActive(this.watchBotEnabled);
 		if (this.watchBotEnabled && !this.expertBot) {
@@ -142,13 +154,33 @@ export class GameController {
 			return;
 		}
 		this.lastFrameTime = performance.now();
+		this.fpsLastSampleTime = this.lastFrameTime;
+		this.fpsFrameCount = 0;
 		this.rafId = window.requestAnimationFrame(this.loop);
 	}
 
 	private loop = (now: number): void => {
-		const rawDt = (now - this.lastFrameTime) / 1000;
+		const elapsedMs = now - this.lastFrameTime;
+		// Clean 60 / 120 FPS frame pacer (with 1.5 ms vsync tolerance so 60 Hz displays never skip frames)
+		if (this.targetFps > 0) {
+			const minFrameMs = 1000 / this.targetFps - 1.5;
+			if (elapsedMs < minFrameMs) {
+				this.rafId = window.requestAnimationFrame(this.loop);
+				return;
+			}
+		}
+
+		const rawDt = elapsedMs / 1000;
 		this.lastFrameTime = now;
 		const dt = Math.max(0, Math.min(rawDt, PHYSICS_CONFIG.maxFrameDeltaSeconds));
+
+		this.fpsFrameCount += 1;
+		if (now - this.fpsLastSampleTime >= 500) {
+			const fps = Math.round((this.fpsFrameCount * 1000) / (now - this.fpsLastSampleTime));
+			this.ui.updateFps(fps);
+			this.fpsFrameCount = 0;
+			this.fpsLastSampleTime = now;
+		}
 
 		this.input.pollGamepad();
 
