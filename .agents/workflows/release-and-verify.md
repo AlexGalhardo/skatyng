@@ -28,9 +28,16 @@ bun run scripts/record-bot-video.ts    # Records 60s Expert Bot MP4 in site/publ
 4. **GitHub Actions Inno Setup (`windows-latest`):** Do NOT hardcode `C:\Program Files (x86)\Inno Setup 7\ISCC.exe`; dynamically search `C:\Program Files (x86)\Inno Setup *` and `C:\Program Files\Inno Setup *` after installing Inno Setup.
 5. **Ramp Extrusion Geometry:** Always verify `getRampGeometry()` places the low entry (`y = 0`) at `+threeZ` (facing the skater) and high exit (`y = 2.35`) at `-threeZ` (flush with the van roof).
 
-## 4. Release Checklist
+## 4. Release Checklist & Changelog Standard
+
+Every GitHub Release and `CHANGELOG.md` entry MUST follow the clean `stuarty` release format:
+
+- Release title is the exact SemVer tag (`vX.Y.Z`).
+- Use **ONLY** these 5 headings (omit empty sections): `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Security`.
+- Format every bullet cleanly with bold scope and linked full-SHA microcommit:
+  `- **scope:** Concise description ([shortsha](https://github.com/AlexGalhardo/skatyng/commit/<fullsha>))`
 
 1. Update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `package.json` version.
 2. Push to `release/X.Y.Z` branch and open a Pull Request to `main`.
 3. Verify **all** GitHub Actions checks (`CI Verify`, `Windows Installer`, `Android APK`) are 100% green before merging.
-4. Merge PR and let `.github/workflows/pages.yml` deploy `site/` to `https://alexgalhardo.github.io/skatyng`.
+4. Merge PR, tag `vX.Y.Z`, publish the GitHub Release with clean linked-microcommit changelog notes + downloadable binaries (`.exe`, `.apk`, macOS binary), and verify `.github/workflows/pages.yml` deploys `site/` + `/play/` to `https://alexgalhardo.github.io/skatyng`.
