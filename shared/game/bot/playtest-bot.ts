@@ -216,8 +216,11 @@ export class SkatyngPlaytestBot {
 				}
 			}
 			if (bestLane !== player.targetLane && this.laneSwitchCooldown <= 0) {
-				this.laneSwitchCooldown = 0.08;
-				return bestLane < player.targetLane ? "left" : "right";
+				const settledInLane = Math.abs(player.x - laneToX(player.targetLane)) < 0.35;
+				if (settledInLane) {
+					this.laneSwitchCooldown = 0.28;
+					return bestLane < player.targetLane ? "left" : "right";
+				}
 			}
 			return null;
 		}
@@ -500,7 +503,7 @@ export class SkatyngPlaytestBot {
 					if (nextVal <= DEAD / 2) {
 						continue;
 					}
-					const candidate = nextVal - 0.5;
+					const candidate = nextVal - 3.5;
 					if (candidate > bestNext) {
 						bestNext = candidate;
 					}
@@ -521,7 +524,10 @@ export class SkatyngPlaytestBot {
 		const curImmediateDanger = curBlockedSoon || dp[0]![curIdx]! <= DEAD / 2;
 
 		let bestTargetIdx = curIdx;
-		let bestTotal = dp[0]![curIdx]!;
+		// When current lane is safe, require a clear collectible advantage (+18) before carving
+		// so the bot rides smooth, natural lines instead of jittering left/right for tiny score diffs.
+		const voluntaryHysteresis = curImmediateDanger ? 0 : 18;
+		let bestTotal = dp[0]![curIdx]! + voluntaryHysteresis;
 
 		for (const delta of [-1, 1] as const) {
 			const li = curIdx + delta;
@@ -566,7 +572,7 @@ export class SkatyngPlaytestBot {
 			if ((tooCloseBarrierInTarget || tooCloseGantryWhileElevated) && !curImmediateDanger) {
 				continue;
 			}
-			const score = dp[0]![li]! - 0.5;
+			const score = dp[0]![li]! - (curImmediateDanger ? 0.5 : 4.0);
 			if (score > bestTotal) {
 				bestTotal = score;
 				bestTargetIdx = li;
@@ -644,8 +650,13 @@ export class SkatyngPlaytestBot {
 		}
 
 		if (bestTargetIdx !== curIdx) {
-			if (curImmediateDanger || this.laneSwitchCooldown <= 0) {
-				this.laneSwitchCooldown = curImmediateDanger ? 0 : 0.07;
+			const settledInLane = Math.abs(player.x - laneToX(player.targetLane)) < 0.35;
+			if (curImmediateDanger) {
+				this.laneSwitchCooldown = 0.12;
+				return bestTargetIdx < curIdx ? "left" : "right";
+			}
+			if (this.laneSwitchCooldown <= 0 && settledInLane) {
+				this.laneSwitchCooldown = 0.38;
 				return bestTargetIdx < curIdx ? "left" : "right";
 			}
 		}
