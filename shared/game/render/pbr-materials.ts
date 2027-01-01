@@ -3,6 +3,7 @@ import * as THREE from "three";
 export interface PbrTextureSet {
 	map: THREE.CanvasTexture;
 	bumpMap: THREE.CanvasTexture;
+	normalMap: THREE.CanvasTexture;
 	roughnessMap?: THREE.CanvasTexture;
 }
 
@@ -10,6 +11,7 @@ let asphaltCache: PbrTextureSet | null = null;
 let snowCache: PbrTextureSet | null = null;
 let rockCache: PbrTextureSet | null = null;
 let woodCache: PbrTextureSet | null = null;
+let waterNormalCache: THREE.CanvasTexture | null = null;
 let hazardCache: THREE.CanvasTexture | null = null;
 let gripTapeCache: THREE.CanvasTexture | null = null;
 let sharedShadowMaterial: THREE.MeshBasicMaterial | null = null;
@@ -47,6 +49,62 @@ function finalizeTexture(
 	tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
 	tex.needsUpdate = true;
 	return tex;
+}
+
+/**
+ * Generates a tileable tangent-space OpenGL normal map from a grayscale height canvas
+ * using a 3x3 Sobel gradient filter for crisp photoreal micro-surface lighting.
+ */
+function createNormalMapFromHeight(
+	heightCanvas: HTMLCanvasElement,
+	strength: number,
+	repeatX: number,
+	repeatY: number,
+): THREE.CanvasTexture {
+	const w = heightCanvas.width;
+	const h = heightCanvas.height;
+	const srcCtx = heightCanvas.getContext("2d");
+	const [outCanvas, outCtx] = makeCanvas(w, h);
+	if (!srcCtx) {
+		return finalizeTexture(outCanvas, repeatX, repeatY, false);
+	}
+	const src = srcCtx.getImageData(0, 0, w, h).data;
+	const outImg = outCtx.createImageData(w, h);
+	const out = outImg.data;
+
+	const sample = (x: number, y: number): number => {
+		const wx = ((x % w) + w) % w;
+		const wy = ((y % h) + h) % h;
+		return (src[(wy * w + wx) * 4] ?? 128) / 255;
+	};
+
+	for (let y = 0; y < h; y += 1) {
+		for (let x = 0; x < w; x += 1) {
+			const tl = sample(x - 1, y - 1);
+			const t = sample(x, y - 1);
+			const tr = sample(x + 1, y - 1);
+			const l = sample(x - 1, y);
+			const r = sample(x + 1, y);
+			const bl = sample(x - 1, y + 1);
+			const b = sample(x, y + 1);
+			const br = sample(x + 1, y + 1);
+
+			const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+			const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+			const nx = -dx;
+			const ny = -dy;
+			const nz = 1.0;
+			const invLen = 1 / Math.hypot(nx, ny, nz);
+
+			const idx = (y * w + x) * 4;
+			out[idx] = Math.round((nx * invLen * 0.5 + 0.5) * 255);
+			out[idx + 1] = Math.round((ny * invLen * 0.5 + 0.5) * 255);
+			out[idx + 2] = Math.round((nz * invLen * 0.5 + 0.5) * 255);
+			out[idx + 3] = 255;
+		}
+	}
+	outCtx.putImageData(outImg, 0, 0);
+	return finalizeTexture(outCanvas, repeatX, repeatY, false);
 }
 
 /**
@@ -137,6 +195,7 @@ export function getAsphaltTextures(): PbrTextureSet {
 	asphaltCache = {
 		map: finalizeTexture(albedoCanvas, 1, 2, true),
 		bumpMap: finalizeTexture(bumpCanvas, 1, 2, false),
+		normalMap: createNormalMapFromHeight(bumpCanvas, 2.2, 1, 2),
 		roughnessMap: finalizeTexture(roughCanvas, 1, 2, false),
 	};
 	return asphaltCache;
@@ -189,6 +248,7 @@ export function getSnowTextures(): PbrTextureSet {
 	snowCache = {
 		map: finalizeTexture(albedoCanvas, 3, 3, true),
 		bumpMap: finalizeTexture(bumpCanvas, 3, 3, false),
+		normalMap: createNormalMapFromHeight(bumpCanvas, 1.8, 3, 3),
 	};
 	return snowCache;
 }
@@ -246,6 +306,7 @@ export function getRockTextures(): PbrTextureSet {
 	rockCache = {
 		map: finalizeTexture(albedoCanvas, 2, 2, true),
 		bumpMap: finalizeTexture(bumpCanvas, 2, 2, false),
+		normalMap: createNormalMapFromHeight(bumpCanvas, 3.4, 2, 2),
 	};
 	return rockCache;
 }
@@ -293,8 +354,47 @@ export function getWoodTextures(): PbrTextureSet {
 	woodCache = {
 		map: finalizeTexture(albedoCanvas, 1, 1, true),
 		bumpMap: finalizeTexture(bumpCanvas, 1, 1, false),
+		normalMap: createNormalMapFromHeight(bumpCanvas, 2.6, 1, 1),
 	};
 	return woodCache;
+}
+
+/**
+ * Seamless tileable multi-wave water ripple normal map for animated Pantanal lakes & floodwaters.
+ */
+export function getWaterNormalTexture(): THREE.CanvasTexture {
+	if (waterNormalCache) {
+		return waterNormalCache;
+	}
+	const size = 256;
+	const [heightCanvas, ctx] = makeCanvas(size, size);
+	const img = ctx.createImageData(size, size);
+	const data = img.data;
+	const tau = Math.PI * 2;
+
+	for (let y = 0; y < size; y += 1) {
+		const v = y / size;
+		for (let x = 0; x < size; x += 1) {
+			const u = x / size;
+			// Seamless periodic multi-directional ripples
+			const w1 = Math.sin(u * tau * 4 + v * tau * 2) * 0.35;
+			const w2 = Math.cos(u * tau * 3 - v * tau * 5) * 0.3;
+			const w3 = Math.sin(u * tau * 8 + v * tau * 7) * 0.2;
+			const w4 = Math.cos(u * tau * 12 - v * tau * 9) * 0.15;
+			const val = Math.max(
+				0,
+				Math.min(255, Math.round((0.5 + (w1 + w2 + w3 + w4) * 0.45) * 255)),
+			);
+			const idx = (y * size + x) * 4;
+			data[idx] = val;
+			data[idx + 1] = val;
+			data[idx + 2] = val;
+			data[idx + 3] = 255;
+		}
+	}
+	ctx.putImageData(img, 0, 0);
+	waterNormalCache = createNormalMapFromHeight(heightCanvas, 2.4, 4, 2);
+	return waterNormalCache;
 }
 
 /**
@@ -458,6 +558,8 @@ export function createStandardMaterial(
 		map?: THREE.Texture;
 		bumpMap?: THREE.Texture;
 		bumpScale?: number;
+		normalMap?: THREE.Texture;
+		normalScale?: THREE.Vector2;
 		roughnessMap?: THREE.Texture;
 		emissive?: THREE.ColorRepresentation;
 		emissiveIntensity?: number;
@@ -474,6 +576,8 @@ export function createStandardMaterial(
 		map: options.map ?? null,
 		bumpMap: options.bumpMap ?? null,
 		bumpScale: options.bumpScale ?? 0.04,
+		normalMap: options.normalMap ?? null,
+		normalScale: options.normalScale ?? new THREE.Vector2(1, 1),
 		roughnessMap: options.roughnessMap ?? null,
 		emissive: options.emissive ?? 0x000000,
 		emissiveIntensity: options.emissiveIntensity ?? 0,
@@ -489,6 +593,10 @@ export function createPhysicalMaterial(
 	options: {
 		roughness?: number;
 		metalness?: number;
+		map?: THREE.Texture;
+		normalMap?: THREE.Texture;
+		normalScale?: THREE.Vector2;
+		roughnessMap?: THREE.Texture;
 		clearcoat?: number;
 		clearcoatRoughness?: number;
 		reflectivity?: number;
@@ -500,6 +608,10 @@ export function createPhysicalMaterial(
 		color,
 		roughness: options.roughness ?? 0.25,
 		metalness: options.metalness ?? 0.2,
+		map: options.map ?? null,
+		normalMap: options.normalMap ?? null,
+		normalScale: options.normalScale ?? new THREE.Vector2(1, 1),
+		roughnessMap: options.roughnessMap ?? null,
 		clearcoat: options.clearcoat ?? 0.85,
 		clearcoatRoughness: options.clearcoatRoughness ?? 0.14,
 		reflectivity: options.reflectivity ?? 0.9,

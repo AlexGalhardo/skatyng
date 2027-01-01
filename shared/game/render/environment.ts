@@ -1,12 +1,15 @@
 import * as THREE from "three";
+import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { getBiomeBlend, getBiomeForDistance, type BiomeId } from "../config/biomes.ts";
 import { ROAD_CONFIG } from "../config/constants.ts";
 import {
 	createDisplacedRockGeometry,
+	createPhysicalMaterial,
 	createStandardMaterial,
 	getAsphaltTextures,
 	getRockTextures,
 	getSnowTextures,
+	getWaterNormalTexture,
 	getWoodTextures,
 } from "./pbr-materials.ts";
 import { generateEnvironmentSegment, type ProceduralSegmentLayout } from "./procedural-terrain.ts";
@@ -39,13 +42,16 @@ export class MountainEnvironment {
 	private readonly sunMesh: THREE.Mesh;
 	private readonly sunHaloMesh: THREE.Mesh;
 	private readonly skyDomeMat: THREE.ShaderMaterial;
+	private readonly atmosphericSky: Sky;
+	private readonly skySunPos = new THREE.Vector3();
+	private readonly waterNormalTex: THREE.CanvasTexture;
 
 	// Shared biome-reactive PBR materials
-	private readonly roadMat: THREE.MeshStandardMaterial;
+	private readonly roadMat: THREE.MeshPhysicalMaterial;
 	private readonly curbPrimaryMat: THREE.MeshStandardMaterial;
 	private readonly curbSecondaryMat: THREE.MeshStandardMaterial;
 	private readonly cliffMat: THREE.MeshStandardMaterial;
-	private readonly snowCapMat: THREE.MeshStandardMaterial;
+	private readonly snowCapMat: THREE.MeshPhysicalMaterial;
 	private readonly foliagePrimaryMat: THREE.MeshStandardMaterial;
 	private readonly foliageSecondaryMat: THREE.MeshStandardMaterial;
 	private readonly trunkMat: THREE.MeshStandardMaterial;
@@ -59,7 +65,7 @@ export class MountainEnvironment {
 	private readonly rockMat: THREE.MeshStandardMaterial;
 	private readonly mountainFarMat: THREE.MeshStandardMaterial;
 	private readonly mountainSnowMat: THREE.MeshStandardMaterial;
-	private readonly floodWaterMat: THREE.MeshStandardMaterial;
+	private readonly floodWaterMat: THREE.MeshPhysicalMaterial;
 	private readonly lilyPadMat: THREE.MeshStandardMaterial;
 	private readonly lilyFlowerMat: THREE.MeshStandardMaterial;
 	private readonly cactusMat: THREE.MeshStandardMaterial;
@@ -101,14 +107,18 @@ export class MountainEnvironment {
 		const snow = getSnowTextures();
 		const rock = getRockTextures();
 		const wood = getWoodTextures();
+		this.waterNormalTex = getWaterNormalTexture();
 
-		this.roadMat = createStandardMaterial(0xffffff, {
+		this.roadMat = createPhysicalMaterial(0xffffff, {
 			map: asphalt.map,
-			bumpMap: asphalt.bumpMap,
-			bumpScale: 0.035,
+			normalMap: asphalt.normalMap,
+			normalScale: new THREE.Vector2(0.85, 0.85),
 			roughnessMap: asphalt.roughnessMap,
-			roughness: 0.86,
-			metalness: 0.06,
+			roughness: 0.84,
+			metalness: 0.08,
+			clearcoat: 0,
+			clearcoatRoughness: 0.08,
+			reflectivity: 0.9,
 		});
 		this.curbPrimaryMat = createStandardMaterial(0xe85d2a, {
 			roughness: 0.58,
@@ -120,46 +130,49 @@ export class MountainEnvironment {
 		});
 		this.cliffMat = createStandardMaterial(0x7c8ea8, {
 			map: rock.map,
-			bumpMap: rock.bumpMap,
-			bumpScale: 0.18,
-			roughness: 0.92,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(1.4, 1.4),
+			roughness: 0.9,
 			metalness: 0.04,
-			flatShading: true,
+			flatShading: false,
 		});
-		this.snowCapMat = createStandardMaterial(0xf6fbff, {
+		this.snowCapMat = createPhysicalMaterial(0xf6fbff, {
 			map: snow.map,
-			bumpMap: snow.bumpMap,
-			bumpScale: 0.05,
-			roughness: 0.48,
+			normalMap: snow.normalMap,
+			normalScale: new THREE.Vector2(0.75, 0.75),
+			roughness: 0.44,
 			metalness: 0.04,
+			clearcoat: 0.34,
+			clearcoatRoughness: 0.28,
+			reflectivity: 0.75,
 		});
 		this.foliagePrimaryMat = createStandardMaterial(0x1f6e52, {
-			roughness: 0.84,
+			roughness: 0.78,
 			metalness: 0.02,
-			flatShading: true,
+			flatShading: false,
 		});
 		this.foliageSecondaryMat = createStandardMaterial(0x2d8a64, {
-			roughness: 0.82,
+			roughness: 0.76,
 			metalness: 0.02,
-			flatShading: true,
+			flatShading: false,
 		});
 		this.trunkMat = createStandardMaterial(0x6b442a, {
 			map: wood.map,
-			bumpMap: wood.bumpMap,
-			bumpScale: 0.06,
-			roughness: 0.92,
+			normalMap: wood.normalMap,
+			normalScale: new THREE.Vector2(1.1, 1.1),
+			roughness: 0.9,
 		});
 		this.cabinWallMat = createStandardMaterial(0xb87b4b, {
 			map: wood.map,
-			bumpMap: wood.bumpMap,
-			bumpScale: 0.05,
-			roughness: 0.82,
+			normalMap: wood.normalMap,
+			normalScale: new THREE.Vector2(0.95, 0.95),
+			roughness: 0.8,
 		});
 		this.cabinStoneMat = createStandardMaterial(0x64748b, {
 			map: rock.map,
-			bumpMap: rock.bumpMap,
-			bumpScale: 0.08,
-			roughness: 0.9,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(1.15, 1.15),
+			roughness: 0.88,
 		});
 		this.cabinRoofMat = createStandardMaterial(0x9b2c2c, {
 			roughness: 0.72,
@@ -179,24 +192,35 @@ export class MountainEnvironment {
 		this.flagOrangeMat = createStandardMaterial(0xf97316, { roughness: 0.55 });
 		this.rockMat = createStandardMaterial(0x68768a, {
 			map: rock.map,
-			bumpMap: rock.bumpMap,
-			bumpScale: 0.14,
-			roughness: 0.9,
-			flatShading: true,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(1.3, 1.3),
+			roughness: 0.88,
+			flatShading: false,
 		});
 		this.mountainFarMat = createStandardMaterial(0x627c9e, {
-			roughness: 0.92,
+			map: rock.map,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(0.9, 0.9),
+			roughness: 0.9,
 			metalness: 0.02,
-			flatShading: true,
+			flatShading: false,
 		});
 		this.mountainSnowMat = createStandardMaterial(0xf4f9ff, {
-			roughness: 0.55,
+			map: snow.map,
+			normalMap: snow.normalMap,
+			normalScale: new THREE.Vector2(0.6, 0.6),
+			roughness: 0.5,
 			metalness: 0.02,
-			flatShading: true,
+			flatShading: false,
 		});
-		this.floodWaterMat = createStandardMaterial(0x0f766e, {
-			roughness: 0.14,
-			metalness: 0.38,
+		this.floodWaterMat = createPhysicalMaterial(0x0d6e66, {
+			normalMap: this.waterNormalTex,
+			normalScale: new THREE.Vector2(0.65, 0.65),
+			roughness: 0.07,
+			metalness: 0.22,
+			clearcoat: 1.0,
+			clearcoatRoughness: 0.05,
+			reflectivity: 1.0,
 			transparent: true,
 			opacity: 0.88,
 		});
@@ -275,7 +299,34 @@ export class MountainEnvironment {
 			`,
 		});
 		const skyDome = new THREE.Mesh(new THREE.SphereGeometry(280, 28, 18), this.skyDomeMat);
+		skyDome.visible = false;
 		this.backdropRoot.add(skyDome);
+
+		// Physically based Rayleigh + Mie atmospheric scattering sky (Three.js Sky shader)
+		this.atmosphericSky = new Sky();
+		this.atmosphericSky.scale.setScalar(540);
+		const skyUniforms = this.atmosphericSky.material.uniforms;
+		if (skyUniforms["turbidity"]) {
+			skyUniforms["turbidity"].value = 2.6;
+		}
+		if (skyUniforms["rayleigh"]) {
+			skyUniforms["rayleigh"].value = 1.6;
+		}
+		if (skyUniforms["mieCoefficient"]) {
+			skyUniforms["mieCoefficient"].value = 0.004;
+		}
+		if (skyUniforms["mieDirectionalG"]) {
+			skyUniforms["mieDirectionalG"].value = 0.82;
+		}
+		this.skySunPos.setFromSphericalCoords(
+			1,
+			THREE.MathUtils.degToRad(68),
+			THREE.MathUtils.degToRad(165),
+		);
+		if (skyUniforms["sunPosition"]) {
+			(skyUniforms["sunPosition"].value as THREE.Vector3).copy(this.skySunPos);
+		}
+		this.backdropRoot.add(this.atmosphericSky);
 
 		this.sunMesh = new THREE.Mesh(new THREE.CircleGeometry(13, 32), this.sunMat);
 		this.sunMesh.position.set(42, 42, -225);
@@ -1001,12 +1052,16 @@ export class MountainEnvironment {
 		this.distantPeaksGroup.visible = mountainFactor > 0.03;
 		this.distantPeaksGroup.scale.y = Math.max(0.05, mountainFactor);
 
-		// Smoothly raise Pantanal floodwater lakes across both road shoulders
+		// Smoothly raise Pantanal floodwater lakes across both road shoulders + animate ripples
 		const floodFactor =
 			current.floodWaterFactor + (next.floodWaterFactor - current.floodWaterFactor) * blend;
 		const showFlood = floodFactor > 0.04;
 		const floodY = -0.32 + floodFactor * 0.46;
 		this.floodWaterMat.opacity = 0.25 + floodFactor * 0.65;
+		if (showFlood) {
+			this.waterNormalTex.offset.x = (elapsed * 0.09) % 1;
+			this.waterNormalTex.offset.y = (elapsed * 0.14) % 1;
+		}
 		for (let i = 0; i < this.segments.length; i += 1) {
 			const fg = this.segments[i]!.floodWaterGroup;
 			fg.visible = showFlood;
@@ -1014,11 +1069,47 @@ export class MountainEnvironment {
 				fg.position.y = floodY - 0.14 + Math.sin(elapsed * 1.8 + i * 0.5) * 0.018;
 			}
 		}
-		// Subtle biome tint on textured asphalt + wet glossy reflection sheen during rain
+
+		// Update physically based Rayleigh + Mie atmospheric sky scattering per biome
+		const skyUniforms = this.atmosphericSky.material.uniforms;
+		const targetTurbidity =
+			current.id === "drought"
+				? 9.5
+				: current.id === "swamp"
+					? 6.2
+					: current.id === "amazon_forest"
+						? 4.8
+						: 2.4;
+		const targetRayleigh =
+			current.id === "drought" ? 2.8 : current.id === "amazon_forest" ? 1.9 : 1.5;
+		const sunElevDeg = current.id === "drought" ? 79 : current.id === "swamp" ? 72 : 67;
+		if (skyUniforms["turbidity"]) {
+			skyUniforms["turbidity"].value +=
+				(targetTurbidity +
+					weather.cloudCover * 3.5 -
+					Number(skyUniforms["turbidity"].value)) *
+				Math.min(1, dt * 1.5);
+		}
+		if (skyUniforms["rayleigh"]) {
+			skyUniforms["rayleigh"].value +=
+				(targetRayleigh - Number(skyUniforms["rayleigh"].value)) * Math.min(1, dt * 1.5);
+		}
+		if (skyUniforms["sunPosition"]) {
+			this.skySunPos.setFromSphericalCoords(
+				1,
+				THREE.MathUtils.degToRad(sunElevDeg),
+				THREE.MathUtils.degToRad(164),
+			);
+			(skyUniforms["sunPosition"].value as THREE.Vector3).copy(this.skySunPos);
+		}
+
+		// Subtle biome tint on textured asphalt + realistic glossy wet clearcoat sheen during rain
 		this.lerpColor(this.scratchColorA, current.roadHex, next.roadHex, blend);
 		this.roadMat.color.setHex(0xd8dfe8).lerp(this.scratchColorA, 0.28);
-		this.roadMat.roughness = 0.86 - weather.roadWetness * 0.6;
-		this.roadMat.metalness = 0.06 + weather.roadWetness * 0.22;
+		this.roadMat.roughness = 0.84 - weather.roadWetness * 0.64;
+		this.roadMat.metalness = 0.08 + weather.roadWetness * 0.22;
+		this.roadMat.clearcoat = weather.roadWetness * 0.92;
+		this.roadMat.clearcoatRoughness = 0.08 + (1 - weather.roadWetness) * 0.2;
 
 		// Dynamic sun visibility (sun peeks through and hides behind clouds/storms)
 		this.sunMat.opacity = weather.sunVisibility;

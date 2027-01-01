@@ -1,4 +1,8 @@
 import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { getBiomeForDistance } from "../config/biomes.ts";
 import { PHYSICS_CONFIG, ROAD_CONFIG } from "../config/constants.ts";
 import type { SimulationEvent, SimulationSnapshot } from "../simulation/types.ts";
@@ -32,6 +36,8 @@ function slopeToWorld(
 export class SceneRenderer {
 	private readonly container: HTMLElement;
 	private readonly renderer: THREE.WebGLRenderer;
+	private readonly composer: EffectComposer;
+	private readonly bloomPass: UnrealBloomPass;
 	private readonly scene: THREE.Scene;
 	private readonly camera: THREE.PerspectiveCamera;
 	private readonly sunLight: THREE.DirectionalLight;
@@ -139,6 +145,15 @@ export class SceneRenderer {
 		this.worldRoot.add(this.skater.root);
 		this.worldRoot.add(this.particles.mesh);
 		this.worldRoot.add(this.weather.root);
+
+		// Cinematic HDR post-processing pipeline (selective bloom on sun/water/wet-tarmac glints + ACES OutputPass)
+		const initW = Math.max(1, container.clientWidth || window.innerWidth);
+		const initH = Math.max(1, container.clientHeight || window.innerHeight);
+		this.composer = new EffectComposer(this.renderer);
+		this.composer.addPass(new RenderPass(this.scene, this.camera));
+		this.bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.24, 0.42, 0.92);
+		this.composer.addPass(this.bloomPass);
+		this.composer.addPass(new OutputPass());
 	}
 
 	public getWeatherLabel(): string {
@@ -172,6 +187,8 @@ export class SceneRenderer {
 			this.highQuality ? Math.min(window.devicePixelRatio || 1, 2) : 1,
 		);
 		this.renderer.setSize(width, height);
+		this.composer.setSize(width, height);
+		this.bloomPass.resolution.set(width, height);
 	}
 
 	public triggerEvents(events: readonly SimulationEvent[]): void {
@@ -309,7 +326,11 @@ export class SceneRenderer {
 
 		this.particles.update(dt);
 		this.updateCamera(snapshot, curvature, dt);
-		this.renderer.render(this.scene, this.camera);
+		if (this.highQuality) {
+			this.composer.render();
+		} else {
+			this.renderer.render(this.scene, this.camera);
+		}
 	}
 
 	private syncObstacles(snapshot: SimulationSnapshot, curvature: number): void {
@@ -481,6 +502,7 @@ export class SceneRenderer {
 	}
 
 	public dispose(): void {
+		this.composer.dispose();
 		this.envMap.dispose();
 		this.weather.dispose();
 		this.particles.dispose();
