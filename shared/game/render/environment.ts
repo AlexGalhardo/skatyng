@@ -74,8 +74,9 @@ export class MountainEnvironment {
 	private readonly sunHaloMat: THREE.MeshBasicMaterial;
 
 	// Shared reusable high-detail geometries for procedural props (zero GPU leaks on infinite wrap)
-	private readonly trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1.4, 10);
-	private readonly rainforestTrunkGeo = new THREE.CylinderGeometry(0.28, 0.52, 3.8, 10);
+	private readonly trunkGeo = new THREE.CylinderGeometry(0.14, 0.32, 4.3, 10);
+	private readonly branchGeo = new THREE.CylinderGeometry(0.055, 0.13, 1.85, 8);
+	private readonly rainforestTrunkGeo = new THREE.CylinderGeometry(0.28, 0.52, 4.4, 10);
 	private readonly canopySphereGeo = new THREE.DodecahedronGeometry(1.75, 1);
 	private readonly bushGeo = new THREE.DodecahedronGeometry(0.95, 1);
 	private readonly reedStemGeo = new THREE.CylinderGeometry(0.05, 0.08, 1.35, 6);
@@ -556,42 +557,58 @@ export class MountainEnvironment {
 
 		for (const treeSpec of layout.trees) {
 			const tree = new THREE.Group();
+			// Fixed main trunk anchored vertically in the ground (NEVER sways in the wind)
 			const trunk = new THREE.Mesh(this.trunkGeo, this.trunkMat);
-			trunk.position.y = 0.7;
+			trunk.position.y = 2.15;
 			trunk.castShadow = true;
 			trunk.receiveShadow = true;
 			tree.add(trunk);
 
 			const foliageMat =
 				treeSpec.variant === 0 ? this.foliagePrimaryMat : this.foliageSecondaryMat;
-			const tier1 = new THREE.Mesh(this.pineTier1Geo, foliageMat);
-			tier1.position.y = 2.05;
-			tier1.castShadow = true;
-			tier1.receiveShadow = true;
 
-			const tier2 = new THREE.Mesh(this.pineTier2Geo, foliageMat);
-			tier2.position.y = 3.15;
-			tier2.castShadow = true;
-			tier2.receiveShadow = true;
+			// Separate articulated branch + pine foliage tiers that sway independently around the fixed trunk
+			const tierSpecs: Array<[THREE.BufferGeometry, THREE.Material, number, number]> = [
+				[this.pineTier1Geo, foliageMat, 2.05, 0.055],
+				[this.pineTier2Geo, foliageMat, 3.15, 0.078],
+				[this.pineTier3Geo, foliageMat, 4.15, 0.105],
+				[this.pineTier4Geo, this.snowCapMat, 4.95, 0.12],
+			];
+			for (let t = 0; t < tierSpecs.length; t += 1) {
+				const [geo, mat, yPos, swayStr] = tierSpecs[t]!;
+				const boughPivot = new THREE.Group();
+				boughPivot.position.y = yPos - 0.55;
 
-			const tier3 = new THREE.Mesh(this.pineTier3Geo, foliageMat);
-			tier3.position.y = 4.15;
-			tier3.castShadow = true;
+				// Visible wooden side branches under lower foliage tiers
+				if (t < 2) {
+					for (let b = 0; b < 3; b += 1) {
+						const angle = b * ((Math.PI * 2) / 3) + t * 0.9;
+						const limb = new THREE.Mesh(this.branchGeo, this.trunkMat);
+						limb.scale.set(0.65, 0.55, 0.65);
+						limb.position.set(Math.cos(angle) * 0.42, 0.25, Math.sin(angle) * 0.42);
+						limb.rotation.z = -Math.cos(angle) * 0.95;
+						limb.rotation.x = Math.sin(angle) * 0.95;
+						boughPivot.add(limb);
+					}
+				}
 
-			const tier4 = new THREE.Mesh(this.pineTier4Geo, this.snowCapMat);
-			tier4.position.y = 4.95;
-			tier4.castShadow = true;
+				const bough = new THREE.Mesh(geo, mat);
+				bough.position.y = 0.55;
+				bough.castShadow = true;
+				bough.receiveShadow = true;
+				boughPivot.add(bough);
+				tree.add(boughPivot);
 
-			tree.add(tier1, tier2, tier3, tier4);
+				swayTargets.push({
+					obj: boughPivot,
+					phase: treeSpec.x * 0.35 + treeSpec.z * 0.45 + t * 0.65,
+					strength: swayStr,
+				});
+			}
 
 			tree.position.set(treeSpec.x, 0, treeSpec.z);
 			tree.scale.setScalar(treeSpec.scale);
 			target.add(tree);
-			swayTargets.push({
-				obj: tree,
-				phase: treeSpec.x * 0.35 + treeSpec.z * 0.45,
-				strength: 0.055,
-			});
 		}
 
 		const lm = layout.landmark;
@@ -613,54 +630,67 @@ export class MountainEnvironment {
 	}
 
 	/**
-	 * Amazon Rainforest: dense lush green canopy trees, broadleaf palms & tropical understory — NO mountains!
+	 * Amazon Rainforest: fixed thick main trunks with articulated branches & independent swaying leaf canopies — NO mountains!
 	 */
 	private hydrateAmazonProps(
 		target: THREE.Group,
 		swayTargets: SwayTarget[],
 		layout: ProceduralSegmentLayout,
 	): void {
-		// Replace mountain cliffs with towering emergent Amazonian canopy trees
+		// Emergent Amazonian canopy trees (fixed main trunk + 3 articulated swaying branch/leaf crowns)
 		for (const cliff of layout.cliffs) {
 			const giant = new THREE.Group();
 			const trunk = new THREE.Mesh(this.rainforestTrunkGeo, this.trunkMat);
-			trunk.position.y = 2.6;
-			trunk.scale.set(1.3, 1.45, 1.3);
+			trunk.position.y = 2.8;
+			trunk.scale.set(1.3, 1.35, 1.3);
 			trunk.castShadow = true;
 			giant.add(trunk);
 
-			const crownA = new THREE.Mesh(this.canopySphereGeo, this.foliagePrimaryMat);
-			crownA.scale.set(2.4, 1.35, 2.2);
-			crownA.position.set(0, 5.8, 0);
-			crownA.castShadow = true;
-			giant.add(crownA);
+			const crownSpecs: Array<[number, number, number, number, number, THREE.Material]> = [
+				[0, 5.2, 0, 2.25, 1.25, this.foliagePrimaryMat],
+				[1.65, 4.7, 0.75, 1.7, 1.05, this.foliageSecondaryMat],
+				[-1.5, 4.6, -0.65, 1.55, 1.0, this.foliagePrimaryMat],
+			];
+			for (let c = 0; c < crownSpecs.length; c += 1) {
+				const [bx, by, bz, sx, sy, mat] = crownSpecs[c]!;
+				const branchPivot = new THREE.Group();
+				branchPivot.position.set(0, 4.2, 0);
 
-			const crownB = new THREE.Mesh(this.canopySphereGeo, this.foliageSecondaryMat);
-			crownB.scale.set(1.85, 1.1, 1.8);
-			crownB.position.set(1.7, 5.2, 0.8);
-			crownB.castShadow = true;
-			giant.add(crownB);
+				// Angled wooden branch limb extending from fixed trunk to leaf cluster
+				if (c > 0) {
+					const limb = new THREE.Mesh(this.branchGeo, this.trunkMat);
+					limb.scale.set(1.3, 1.15, 1.3);
+					limb.position.set(bx * 0.48, (by - 4.2) * 0.5, bz * 0.48);
+					limb.rotation.z = -bx * 0.45;
+					limb.rotation.x = bz * 0.45;
+					branchPivot.add(limb);
+				}
 
-			const crownC = new THREE.Mesh(this.canopySphereGeo, this.foliagePrimaryMat);
-			crownC.scale.set(1.6, 1.05, 1.6);
-			crownC.position.set(-1.5, 5.0, -0.7);
-			giant.add(crownC);
+				const leaves = new THREE.Mesh(this.canopySphereGeo, mat);
+				leaves.scale.set(sx, sy, sx * 0.94);
+				leaves.position.set(bx, by - 4.2 + 0.75, bz);
+				leaves.castShadow = true;
+				branchPivot.add(leaves);
+				giant.add(branchPivot);
+
+				swayTargets.push({
+					obj: branchPivot,
+					phase: cliff.x * 0.25 + cliff.z * 0.35 + c * 1.1,
+					strength: 0.068 + c * 0.015,
+				});
+			}
 
 			giant.position.set(cliff.x * 0.82, 0, cliff.z);
 			giant.rotation.y = cliff.rotationY;
 			target.add(giant);
-			swayTargets.push({
-				obj: giant,
-				phase: cliff.x * 0.25 + cliff.z * 0.35,
-				strength: 0.048,
-			});
 		}
 
-		// Dense Amazonian tropical trees + lush ground ferns/bushes flanking the road
+		// Dense Amazonian tropical trees (fixed trunk + swaying branches/leaves + swaying ground fern)
 		for (const treeSpec of layout.trees) {
 			const tree = new THREE.Group();
 			const trunk = new THREE.Mesh(this.rainforestTrunkGeo, this.trunkMat);
-			trunk.position.y = 1.85;
+			trunk.position.y = 2.0;
+			trunk.scale.set(0.85, 0.92, 0.85);
 			trunk.castShadow = true;
 			tree.add(trunk);
 
@@ -668,36 +698,60 @@ export class MountainEnvironment {
 			const altMat =
 				treeSpec.variant === 0 ? this.foliageSecondaryMat : this.foliagePrimaryMat;
 
+			// Articulated upper branch + broadleaf canopy pivot
+			const crownPivot = new THREE.Group();
+			crownPivot.position.set(0, 3.4, 0);
+
+			for (let b = 0; b < 3; b += 1) {
+				const angle = b * ((Math.PI * 2) / 3) + treeSpec.z * 0.3;
+				const limb = new THREE.Mesh(this.branchGeo, this.trunkMat);
+				limb.scale.set(0.85, 0.8, 0.85);
+				limb.position.set(Math.cos(angle) * 0.52, 0.38, Math.sin(angle) * 0.52);
+				limb.rotation.z = -Math.cos(angle) * 0.65;
+				limb.rotation.x = Math.sin(angle) * 0.65;
+				crownPivot.add(limb);
+			}
+
 			const crownMain = new THREE.Mesh(this.canopySphereGeo, mat);
-			crownMain.scale.set(1.55, 1.05, 1.5);
-			crownMain.position.y = 4.1;
+			crownMain.scale.set(1.5, 1.0, 1.45);
+			crownMain.position.y = 0.85;
 			crownMain.castShadow = true;
-			tree.add(crownMain);
+			crownPivot.add(crownMain);
 
 			const crownSide = new THREE.Mesh(this.canopySphereGeo, altMat);
-			crownSide.scale.set(1.1, 0.85, 1.1);
-			crownSide.position.set(0.95, 3.6, 0.55);
-			tree.add(crownSide);
+			crownSide.scale.set(1.05, 0.82, 1.05);
+			crownSide.position.set(0.95, 0.55, 0.55);
+			crownPivot.add(crownSide);
+			tree.add(crownPivot);
 
-			// Dense lush green undergrowth bush at the base
+			swayTargets.push({
+				obj: crownPivot,
+				phase: treeSpec.x * 0.35 + treeSpec.z * 0.45,
+				strength: 0.088,
+			});
+
+			// Ground lush green fern/bush (fixed stem base, swaying upper foliage)
+			const bushPivot = new THREE.Group();
+			bushPivot.position.set(-0.6, 0.15, 0.4);
 			const bush = new THREE.Mesh(this.bushGeo, altMat);
-			bush.scale.set(1.35, 0.75, 1.25);
-			bush.position.set(-0.6, 0.55, 0.4);
-			tree.add(bush);
+			bush.scale.set(1.3, 0.72, 1.2);
+			bush.position.y = 0.42;
+			bushPivot.add(bush);
+			tree.add(bushPivot);
+			swayTargets.push({
+				obj: bushPivot,
+				phase: treeSpec.x * 0.5 + treeSpec.z * 0.7 + 1.4,
+				strength: 0.095,
+			});
 
 			tree.position.set(treeSpec.x, 0, treeSpec.z);
 			tree.scale.setScalar(treeSpec.scale * 0.95);
 			target.add(tree);
-			swayTargets.push({
-				obj: tree,
-				phase: treeSpec.x * 0.35 + treeSpec.z * 0.45,
-				strength: 0.075,
-			});
 		}
 	}
 
 	/**
-	 * Pantanal Wetlands: flooded lakes, floating giant lily pads & low green marsh plants — NO mountains!
+	 * Pantanal Wetlands: flooded lakes, floating giant lily pads & low swaying green marsh plants — NO mountains!
 	 */
 	private hydratePantanalProps(
 		target: THREE.Group,
@@ -731,35 +785,44 @@ export class MountainEnvironment {
 			const marsh = new THREE.Group();
 			const mat = treeSpec.variant === 0 ? this.foliagePrimaryMat : this.foliageSecondaryMat;
 
-			// Low rounded marsh bush
-			const lowShrub = new THREE.Mesh(this.bushGeo, mat);
-			lowShrub.scale.set(1.25, 0.62, 1.2);
-			lowShrub.position.set(0, 0.42, 0);
-			lowShrub.castShadow = true;
-			marsh.add(lowShrub);
+			// Fixed low muddy root clump at waterline
+			const rootBase = new THREE.Mesh(this.bushGeo, this.trunkMat);
+			rootBase.scale.set(0.85, 0.28, 0.85);
+			rootBase.position.y = 0.12;
+			marsh.add(rootBase);
 
-			// Cluster of low green reeds/cattails
+			// Swaying leafy marsh shoots & tall green reeds pivoted at the base
+			const foliagePivot = new THREE.Group();
+			foliagePivot.position.y = 0.16;
+
+			const lowShrub = new THREE.Mesh(this.bushGeo, mat);
+			lowShrub.scale.set(1.25, 0.58, 1.2);
+			lowShrub.position.y = 0.34;
+			lowShrub.castShadow = true;
+			foliagePivot.add(lowShrub);
+
 			for (let r = 0; r < 4; r += 1) {
 				const reed = new THREE.Mesh(this.reedStemGeo, this.foliageSecondaryMat);
 				const a = r * 1.55 + treeSpec.z;
-				reed.position.set(Math.cos(a) * 0.65, 0.75, Math.sin(a) * 0.65);
+				reed.position.set(Math.cos(a) * 0.65, 0.62, Math.sin(a) * 0.65);
 				reed.rotation.z = (r - 1.5) * 0.12;
-				marsh.add(reed);
+				foliagePivot.add(reed);
 			}
+			marsh.add(foliagePivot);
 
 			marsh.position.set(treeSpec.x, 0.08, treeSpec.z);
 			marsh.scale.setScalar(treeSpec.scale * 0.85);
 			target.add(marsh);
 			swayTargets.push({
-				obj: marsh,
+				obj: foliagePivot,
 				phase: treeSpec.x * 0.4 + treeSpec.z * 0.5,
-				strength: 0.095,
+				strength: 0.11,
 			});
 		}
 	}
 
 	/**
-	 * Sertão Drought: sun-baked yellow/orange/red/brown mesas, mandacaru cacti & dry caatinga scrub.
+	 * Sertão Drought: sun-baked yellow/orange/red/brown mesas, rigid mandacaru cacti & swaying dry caatinga twigs.
 	 */
 	private hydrateSertaoProps(
 		target: THREE.Group,
@@ -776,11 +839,11 @@ export class MountainEnvironment {
 			target.add(mesa);
 		}
 
-		// Mandacaru cacti & dry orange-brown caatinga scrub bushes
+		// Rigid Mandacaru cacti & dry orange-brown caatinga scrub (fixed stump + swaying upper twigs)
 		for (const treeSpec of layout.trees) {
 			const group = new THREE.Group();
 			if (treeSpec.variant === 0) {
-				// Mandacaru cactus with two characteristic side arms
+				// Mandacaru cactus stays solid and rigid in the wind
 				const stem = new THREE.Mesh(this.cactusTrunkGeo, this.cactusMat);
 				stem.position.y = 1.55;
 				stem.castShadow = true;
@@ -798,26 +861,35 @@ export class MountainEnvironment {
 				armR.castShadow = true;
 				group.add(armR);
 			} else {
-				// Dry brown/orange caatinga scrub bush
+				// Fixed woody root stump + swaying dry upper caatinga scrub branches
+				const stump = new THREE.Mesh(this.branchGeo, this.trunkMat);
+				stump.scale.set(1.1, 0.35, 1.1);
+				stump.position.y = 0.25;
+				group.add(stump);
+
+				const scrubPivot = new THREE.Group();
+				scrubPivot.position.y = 0.35;
 				const scrubA = new THREE.Mesh(this.bushGeo, this.dryScrubMat);
-				scrubA.scale.set(1.15, 0.72, 1.1);
-				scrubA.position.y = 0.48;
+				scrubA.scale.set(1.15, 0.68, 1.1);
+				scrubA.position.y = 0.35;
 				scrubA.castShadow = true;
-				group.add(scrubA);
+				scrubPivot.add(scrubA);
 
 				const scrubB = new THREE.Mesh(this.bushGeo, this.foliageSecondaryMat);
-				scrubB.scale.set(0.8, 0.55, 0.85);
-				scrubB.position.set(0.75, 0.36, 0.35);
-				group.add(scrubB);
+				scrubB.scale.set(0.8, 0.52, 0.85);
+				scrubB.position.set(0.75, 0.24, 0.35);
+				scrubPivot.add(scrubB);
+				group.add(scrubPivot);
+
+				swayTargets.push({
+					obj: scrubPivot,
+					phase: treeSpec.x * 0.3 + treeSpec.z * 0.4,
+					strength: 0.08,
+				});
 			}
 			group.position.set(treeSpec.x, 0, treeSpec.z);
 			group.scale.setScalar(treeSpec.scale * 0.9);
 			target.add(group);
-			swayTargets.push({
-				obj: group,
-				phase: treeSpec.x * 0.3 + treeSpec.z * 0.4,
-				strength: treeSpec.variant === 0 ? 0.028 : 0.065,
-			});
 		}
 
 		const lm = layout.landmark;
@@ -992,6 +1064,7 @@ export class MountainEnvironment {
 		scene: THREE.Scene,
 		sunLight: THREE.DirectionalLight,
 		hemiLight: THREE.HemisphereLight,
+		windEnabled = true,
 	): void {
 		const baseIndex = Math.floor(playerZ / SEGMENT_LENGTH) - 1;
 		for (let i = 0; i < this.segments.length; i += 1) {
@@ -1013,20 +1086,25 @@ export class MountainEnvironment {
 			}
 		}
 
-		// Animate wind blowing through trees, rainforest canopies, bushes & marsh reeds
+		// Animate wind blowing ONLY through branches & leaves (main trunks remain fixed in place)
 		const windPower = 0.8 + weather.cloudCover * 0.85 + weather.roadWetness * 0.55;
-		const windFreq = 2.35 + weather.cloudCover * 0.9;
+		const windFreq = 2.45 + weather.cloudCover * 0.9;
 		for (let i = 0; i < this.segments.length; i += 1) {
 			const targets = this.segments[i]!.swayTargets;
 			for (let j = 0; j < targets.length; j += 1) {
 				const st = targets[j]!;
-				st.obj.rotation.z =
-					Math.sin(elapsed * windFreq + st.phase) * st.strength * windPower;
-				st.obj.rotation.x =
-					Math.cos(elapsed * (windFreq * 0.72) + st.phase * 1.3) *
-					st.strength *
-					0.45 *
-					windPower;
+				if (windEnabled) {
+					st.obj.rotation.z =
+						Math.sin(elapsed * windFreq + st.phase) * st.strength * windPower;
+					st.obj.rotation.x =
+						Math.cos(elapsed * (windFreq * 0.72) + st.phase * 1.3) *
+						st.strength *
+						0.45 *
+						windPower;
+				} else {
+					st.obj.rotation.z = 0;
+					st.obj.rotation.x = 0;
+				}
 			}
 		}
 

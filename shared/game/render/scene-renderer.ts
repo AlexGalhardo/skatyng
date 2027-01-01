@@ -71,7 +71,11 @@ export class SceneRenderer {
 	private cameraRoll = 0;
 	private shakeMagnitude = 0;
 	private shakeEnabled = true;
-	private highQuality = true;
+	private shadowsEnabled = true;
+	private bloomEnabled = true;
+	private windEnabled = true;
+	private weatherEffectsEnabled = true;
+	private pixelRatioCap = 1.5;
 	private elapsed = 0;
 	private windStreakTimer = 0;
 
@@ -161,14 +165,54 @@ export class SceneRenderer {
 	}
 
 	public setQuality(highQuality: boolean): void {
-		this.highQuality = highQuality;
-		this.renderer.setPixelRatio(highQuality ? Math.min(window.devicePixelRatio || 1, 2) : 1);
-		const mapSize = highQuality ? 2048 : 1024;
+		this.applyGraphicsOptions({
+			highQuality,
+			graphicsPreset: highQuality ? "high" : "low",
+			shadowsEnabled: highQuality,
+			bloomEnabled: highQuality,
+			windEnabled: true,
+			weatherEffectsEnabled: true,
+		});
+	}
+
+	public applyGraphicsOptions(options: {
+		highQuality: boolean;
+		graphicsPreset: "low" | "medium" | "high" | "ultra";
+		shadowsEnabled: boolean;
+		bloomEnabled: boolean;
+		windEnabled: boolean;
+		weatherEffectsEnabled: boolean;
+	}): void {
+		this.shadowsEnabled = options.shadowsEnabled;
+		this.bloomEnabled = options.bloomEnabled;
+		this.windEnabled = options.windEnabled;
+		this.weatherEffectsEnabled = options.weatherEffectsEnabled;
+
+		// Optimize pixel ratio per preset for rock-solid 60 FPS across Web, Desktop & Mobile
+		this.pixelRatioCap =
+			options.graphicsPreset === "ultra"
+				? 2
+				: options.graphicsPreset === "high"
+					? 1.5
+					: options.graphicsPreset === "medium"
+						? 1.25
+						: 1;
+		if (!options.highQuality) {
+			this.pixelRatioCap = 1;
+		}
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
+
+		this.renderer.shadowMap.enabled = this.shadowsEnabled;
+		this.sunLight.castShadow = this.shadowsEnabled;
+		const mapSize =
+			options.graphicsPreset === "ultra" || options.graphicsPreset === "high" ? 2048 : 1024;
 		if (this.sunLight.shadow.mapSize.width !== mapSize) {
 			this.sunLight.shadow.mapSize.set(mapSize, mapSize);
 			this.sunLight.shadow.map?.dispose();
 			this.sunLight.shadow.map = null;
 		}
+		this.weather.root.visible = this.weatherEffectsEnabled;
+		this.resize();
 	}
 
 	public setCameraShakeEnabled(enabled: boolean): void {
@@ -183,9 +227,7 @@ export class SceneRenderer {
 		const height = Math.max(1, this.container.clientHeight || window.innerHeight);
 		this.camera.aspect = width / height;
 		this.camera.updateProjectionMatrix();
-		this.renderer.setPixelRatio(
-			this.highQuality ? Math.min(window.devicePixelRatio || 1, 2) : 1,
-		);
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioCap));
 		this.renderer.setSize(width, height);
 		this.composer.setSize(width, height);
 		this.bloomPass.resolution.set(width, height);
@@ -283,6 +325,7 @@ export class SceneRenderer {
 			this.scene,
 			this.sunLight,
 			this.hemiLight,
+			this.windEnabled,
 		);
 		this.skater.update(player, snapshot.speed, snapshot.activePowerUps, dt, this.elapsed);
 
@@ -291,7 +334,7 @@ export class SceneRenderer {
 		this.syncPowerUps(snapshot, curvature);
 
 		// Ambient speed wind streaks & Turbo exhaust particles
-		if (snapshot.mode === "playing") {
+		if (snapshot.mode === "playing" && this.weatherEffectsEnabled) {
 			if (player.turboActive) {
 				this.particles.emitBurst(
 					player.x,
@@ -326,7 +369,7 @@ export class SceneRenderer {
 
 		this.particles.update(dt);
 		this.updateCamera(snapshot, curvature, dt);
-		if (this.highQuality) {
+		if (this.bloomEnabled) {
 			this.composer.render();
 		} else {
 			this.renderer.render(this.scene, this.camera);

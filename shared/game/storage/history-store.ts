@@ -35,11 +35,20 @@ export interface CareerStats {
 	totalNearMisses: number;
 }
 
+export type GraphicsPreset = "low" | "medium" | "high" | "ultra";
+
 export interface PlayerSettings {
 	sfxEnabled: boolean;
 	musicEnabled: boolean;
 	cameraShakeEnabled: boolean;
 	highQuality: boolean;
+	graphicsPreset: GraphicsPreset;
+	shadowsEnabled: boolean;
+	bloomEnabled: boolean;
+	windEnabled: boolean;
+	weatherEffectsEnabled: boolean;
+	targetFps: 60 | 120 | 0;
+	showFpsCounter: boolean;
 	watchBotEnabled: boolean;
 }
 
@@ -73,6 +82,13 @@ export function createDefaultProfile(): PlayerProfile {
 			musicEnabled: false,
 			cameraShakeEnabled: true,
 			highQuality: true,
+			graphicsPreset: "high",
+			shadowsEnabled: true,
+			bloomEnabled: true,
+			windEnabled: true,
+			weatherEffectsEnabled: true,
+			targetFps: 60,
+			showFpsCounter: true,
 			watchBotEnabled: false,
 		},
 		coinBank: 0,
@@ -143,6 +159,13 @@ export class HistoryStore {
 					musicEnabled: parsed.settings?.musicEnabled ?? false,
 					cameraShakeEnabled: parsed.settings?.cameraShakeEnabled ?? true,
 					highQuality: parsed.settings?.highQuality ?? true,
+					graphicsPreset: parsed.settings?.graphicsPreset ?? "high",
+					shadowsEnabled: parsed.settings?.shadowsEnabled ?? true,
+					bloomEnabled: parsed.settings?.bloomEnabled ?? true,
+					windEnabled: parsed.settings?.windEnabled ?? true,
+					weatherEffectsEnabled: parsed.settings?.weatherEffectsEnabled ?? true,
+					targetFps: parsed.settings?.targetFps ?? 60,
+					showFpsCounter: parsed.settings?.showFpsCounter ?? true,
 					watchBotEnabled: parsed.settings?.watchBotEnabled ?? false,
 				},
 				coinBank: Math.max(
