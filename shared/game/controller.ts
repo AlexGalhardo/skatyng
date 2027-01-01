@@ -63,6 +63,7 @@ export class GameController {
 			onAction: (action) => this.simulation.queueAction(action),
 			onPauseToggle: () => this.togglePause(),
 			onPrimaryConfirm: () => this.startRun(),
+			onToggleFullscreen: () => this.ui.toggleFullscreen(),
 			onUserGesture: () => this.audio.unlock(),
 			onGamepadStatusChange: (name) => this.ui.setGamepadStatus(name),
 		});
