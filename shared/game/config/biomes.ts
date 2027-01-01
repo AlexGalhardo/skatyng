@@ -1,8 +1,9 @@
 export type BiomeId =
 	| "alpine_summit"
-	| "blue_forest"
+	| "amazon_forest"
 	| "swamp"
 	| "drought"
+	| "blue_forest"
 	| "pine_ridge"
 	| "sunset_canyon"
 	| "twilight_valley";
@@ -12,6 +13,10 @@ export interface BiomeDefinition {
 	name: string;
 	tagline: string;
 	minDistance: number;
+	/** 0 = flat horizon (Amazon / Pantanal), 0.35 = low Sertão mesas, 1 = tall Everest peaks */
+	mountainFactor: number;
+	/** 0 = dry terrain shoulders, 1 = Pantanal flooded lakes on both sides of the road */
+	floodWaterFactor: number;
 	skyTopHex: number;
 	skyHorizonHex: number;
 	fogHex: number;
@@ -29,18 +34,20 @@ export interface BiomeDefinition {
 }
 
 /**
- * Core mountain-to-wilderness environment biomes that rotate randomly every 1,000 m:
- * 1. Alpine Snow (starting summit biome)
- * 2. Blue Forest (sapphire pines & luminous cobalt mist)
- * 3. Misty Swamp (emerald marsh & humid fog)
- * 4. Arid Drought (parched terracotta canyon & dust haze)
+ * 4 distinct environment biomes rotating randomly every 1,000 m:
+ * 1. Alpine Snow (Mount Everest snowy peaks — starting biome)
+ * 2. Amazon Rainforest (lush green tropical canopy & dense foliage, no mountains)
+ * 3. Pantanal Wetlands (flooded lakes, shimmering shallow water & low green marsh plants)
+ * 4. Sertão Drought (Brazilian Northeast arid lands in yellow, orange, red & brown)
  */
 export const BIOMES: readonly BiomeDefinition[] = [
 	{
 		id: "alpine_summit",
 		name: "Alpine Snow",
-		tagline: "Crisp high-altitude powder peaks",
+		tagline: "Crisp high-altitude Everest powder peaks",
 		minDistance: 0,
+		mountainFactor: 1.0,
+		floodWaterFactor: 0.0,
 		skyTopHex: 0x2692ff,
 		skyHorizonHex: 0xa6e3ff,
 		fogHex: 0xa8e4ff,
@@ -57,63 +64,69 @@ export const BIOMES: readonly BiomeDefinition[] = [
 		accentBadgeClass: "bg-sky-400 text-slate-950",
 	},
 	{
-		id: "blue_forest",
-		name: "Blue Forest",
-		tagline: "Mystical sapphire pines & cobalt mist",
+		id: "amazon_forest",
+		name: "Amazon Rainforest",
+		tagline: "Dense emerald jungle canopy & lush tropical flora",
 		minDistance: 1000,
-		skyTopHex: 0x0b2566,
-		skyHorizonHex: 0x38bdf8,
-		fogHex: 0x2e64b8,
-		sunHex: 0xdbeafe,
-		ambientSkyHex: 0x7dd3fc,
-		ambientGroundHex: 0x1e3a5f,
-		roadHex: 0x23324d,
-		curbPrimaryHex: 0x38bdf8,
-		curbSecondaryHex: 0xe0f2fe,
-		cliffHex: 0x243b6b,
-		snowCapHex: 0x93c5fd,
-		foliagePrimaryHex: 0x0284c7,
-		foliageSecondaryHex: 0x38bdf8,
-		accentBadgeClass: "bg-blue-400 text-slate-950",
+		mountainFactor: 0.0,
+		floodWaterFactor: 0.0,
+		skyTopHex: 0x0ea5e9,
+		skyHorizonHex: 0x9ef0b8,
+		fogHex: 0x6ee7b7,
+		sunHex: 0xfef9c3,
+		ambientSkyHex: 0xa7f3d0,
+		ambientGroundHex: 0x14532d,
+		roadHex: 0x2f3e34,
+		curbPrimaryHex: 0x22c55e,
+		curbSecondaryHex: 0xecfccb,
+		cliffHex: 0x1b4332,
+		snowCapHex: 0x2d6a4f,
+		foliagePrimaryHex: 0x15803d,
+		foliageSecondaryHex: 0x22c55e,
+		accentBadgeClass: "bg-emerald-400 text-slate-950",
 	},
 	{
 		id: "swamp",
-		name: "Misty Swamp",
-		tagline: "Murky emerald marsh & humid fog",
+		name: "Pantanal Wetlands",
+		tagline: "Flooded lakes, lily pads & low marsh vegetation",
 		minDistance: 2000,
-		skyTopHex: 0x1e3a2f,
-		skyHorizonHex: 0x6b8e78,
-		fogHex: 0x4f7561,
-		sunHex: 0xd9ed92,
-		ambientSkyHex: 0x95d5b2,
-		ambientGroundHex: 0x283618,
-		roadHex: 0x2d3832,
-		curbPrimaryHex: 0xa3e635,
-		curbSecondaryHex: 0xd9f99d,
-		cliffHex: 0x3e4c3a,
-		snowCapHex: 0x6a8a52,
-		foliagePrimaryHex: 0x2d6a4f,
-		foliageSecondaryHex: 0x52b788,
-		accentBadgeClass: "bg-lime-400 text-slate-950",
+		mountainFactor: 0.0,
+		floodWaterFactor: 1.0,
+		skyTopHex: 0x0f766e,
+		skyHorizonHex: 0x99f6e4,
+		fogHex: 0x5eead4,
+		sunHex: 0xfef08a,
+		ambientSkyHex: 0xa7f3d0,
+		ambientGroundHex: 0x134e4a,
+		roadHex: 0x33413c,
+		curbPrimaryHex: 0x84cc16,
+		curbSecondaryHex: 0xe2f8d5,
+		cliffHex: 0x1e4d3b,
+		snowCapHex: 0x3f6212,
+		foliagePrimaryHex: 0x3f8f29,
+		foliageSecondaryHex: 0x65a30d,
+		accentBadgeClass: "bg-teal-400 text-slate-950",
 	},
 	{
 		id: "drought",
-		name: "Arid Drought",
-		tagline: "Parched sun-baked canyon & dust haze",
+		name: "Sertão Drought",
+		tagline: "Sun-baked red earth, ochre dust & caatinga scrub",
 		minDistance: 3000,
-		skyTopHex: 0x9a3412,
+		mountainFactor: 0.35,
+		floodWaterFactor: 0.0,
+		skyTopHex: 0xb91c1c,
 		skyHorizonHex: 0xfbbf24,
-		fogHex: 0xe8a86b,
-		sunHex: 0xfff3b0,
-		ambientSkyHex: 0xfde68a,
+		fogHex: 0xf59e0b,
+		sunHex: 0xfef08a,
+		ambientSkyHex: 0xfde047,
 		ambientGroundHex: 0x7c2d12,
-		roadHex: 0x5c4b3f,
-		curbPrimaryHex: 0xf97316,
-		curbSecondaryHex: 0xfef3c7,
-		cliffHex: 0xb45309,
-		snowCapHex: 0xe9c46a,
-		foliagePrimaryHex: 0x8f7e3a,
-		foliageSecondaryHex: 0xb59e4c,
+		roadHex: 0x5c3a21,
+		curbPrimaryHex: 0xea580c,
+		curbSecondaryHex: 0xfef08a,
+		cliffHex: 0x9a3412,
+		snowCapHex: 0xd97706,
+		foliagePrimaryHex: 0x92400e,
+		foliageSecondaryHex: 0xca8a04,
 		accentBadgeClass: "bg-amber-400 text-slate-950",
 	},
 ] as const;
