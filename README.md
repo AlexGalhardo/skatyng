@@ -24,7 +24,17 @@ Free and open source for **Web, Desktop + Steam (macOS, Windows, Linux via Elect
 <br/>
 
 <p align="center">
-  <video src="site/public/media/expert-bot-gameplay.mp4" controls autoplay loop muted playsinline width="100%"></video>
+  <a href="https://alexgalhardo.github.io/skatyng/play/">
+    <img src="site/public/media/gameplay-poster.png" alt="Skatyng — 3D Alpine Downhill Skateboard Runner on Mount Everest (click to play live in browser)" width="100%">
+  </a>
+  <br/>
+  <strong>
+    <a href="https://alexgalhardo.github.io/skatyng/play/">▶ Play Live in Browser</a>
+    &nbsp;•&nbsp;
+    <a href="https://alexgalhardo.github.io/skatyng/">🎬 Watch 60s Expert Bot Video</a>
+    &nbsp;•&nbsp;
+    <a href="site/public/media/expert-bot-gameplay.mp4">⬇ MP4 (9.1 MB)</a>
+  </strong>
 </p>
 
 </div>
