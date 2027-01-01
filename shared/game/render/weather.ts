@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { BiomeId } from "../config/biomes.ts";
 
 export type WeatherKind = "clear_sun" | "partly_cloudy" | "snowfall" | "rain";
 
@@ -46,7 +47,7 @@ interface BirdEntity {
 
 const SNOW_COUNT = 320;
 const RAIN_COUNT = 300;
-const BIRD_COUNT = 5;
+const BIRD_COUNT = 7;
 
 export class WeatherSystem {
 	public readonly root = new THREE.Group();
@@ -66,15 +67,17 @@ export class WeatherSystem {
 	private readonly rainParticles: PrecipParticle[] = [];
 	private readonly dummy = new THREE.Object3D();
 
-	// Flying alpine bird flock
+	// Flying bird flock (biome-tinted: eagles, Amazon macaws, Pantanal herons, Sertão carcarás)
 	private readonly flockGroup = new THREE.Group();
 	private readonly birds: BirdEntity[] = [];
+	private birdBodyMat!: THREE.MeshStandardMaterial;
+	private birdWingMat!: THREE.MeshStandardMaterial;
 	private flockActive = false;
-	private flockTimer = 10;
+	private flockTimer = 2.5;
 	private flockProgress = 0;
 	private flockDuration = 14;
 	private flockDirection: -1 | 1 = 1;
-	private flockHeight = 11;
+	private flockHeight = 10;
 
 	public constructor() {
 		// Pooled instanced snowflakes
@@ -132,37 +135,39 @@ export class WeatherSystem {
 	}
 
 	private buildBirdFlock(): void {
-		const bodyMat = new THREE.MeshStandardMaterial({
+		this.birdBodyMat = new THREE.MeshStandardMaterial({
 			color: 0x1e293b,
 			roughness: 0.65,
 			metalness: 0.1,
 		});
-		const wingMat = new THREE.MeshStandardMaterial({
+		this.birdWingMat = new THREE.MeshStandardMaterial({
 			color: 0x334155,
 			roughness: 0.6,
 			metalness: 0.08,
 		});
-		const bodyGeo = new THREE.ConeGeometry(0.14, 0.72, 6);
+		const bodyGeo = new THREE.ConeGeometry(0.18, 0.92, 6);
 		bodyGeo.rotateX(Math.PI / 2);
-		const wingGeo = new THREE.BoxGeometry(0.75, 0.04, 0.28);
+		const wingGeo = new THREE.BoxGeometry(1.05, 0.05, 0.36);
 
 		const vOffsets: Array<[number, number, number]> = [
 			[0, 0, 0],
-			[-1.8, 0.4, 1.3],
-			[1.7, -0.3, 1.4],
-			[-3.4, 0.7, 2.7],
-			[3.3, -0.2, 2.8],
+			[-2.2, 0.45, 1.5],
+			[2.1, -0.35, 1.6],
+			[-4.1, 0.8, 3.1],
+			[4.0, -0.25, 3.2],
+			[-5.8, 1.1, 4.7],
+			[5.6, 0.15, 4.8],
 		];
 
 		for (let i = 0; i < BIRD_COUNT; i += 1) {
 			const bird = new THREE.Group();
-			const body = new THREE.Mesh(bodyGeo, bodyMat);
+			const body = new THREE.Mesh(bodyGeo, this.birdBodyMat);
 			bird.add(body);
 
-			const leftWing = new THREE.Mesh(wingGeo, wingMat);
-			leftWing.position.set(-0.36, 0, 0);
-			const rightWing = new THREE.Mesh(wingGeo, wingMat);
-			rightWing.position.set(0.36, 0, 0);
+			const leftWing = new THREE.Mesh(wingGeo, this.birdWingMat);
+			leftWing.position.set(-0.5, 0, 0);
+			const rightWing = new THREE.Mesh(wingGeo, this.birdWingMat);
+			rightWing.position.set(0.5, 0, 0);
 			bird.add(leftWing, rightWing);
 
 			const [ox, oy, oz] = vOffsets[i] ?? [0, 0, 0];
@@ -187,7 +192,13 @@ export class WeatherSystem {
 		this.weatherTimer = 15 + Math.random() * 15;
 	}
 
-	public update(dt: number, elapsed: number, playerX: number, speed: number): WeatherVisualState {
+	public update(
+		dt: number,
+		elapsed: number,
+		playerX: number,
+		speed: number,
+		biomeId: BiomeId = "alpine_summit",
+	): WeatherVisualState {
 		this.weatherTimer -= dt;
 		if (this.weatherTimer <= 0) {
 			this.pickNextWeather();
@@ -280,8 +291,8 @@ export class WeatherSystem {
 			this.rainMesh.instanceMatrix.needsUpdate = true;
 		}
 
-		// Update flying alpine birds (random appearances lasting 15–24 seconds across the canyon)
-		this.updateBirds(dt, elapsed);
+		// Update flying biome-themed birds (frequent visible flocks across the sky)
+		this.updateBirds(dt, elapsed, biomeId);
 
 		return {
 			kind: this.currentKind,
@@ -293,15 +304,29 @@ export class WeatherSystem {
 		};
 	}
 
-	private updateBirds(dt: number, elapsed: number): void {
+	private updateBirds(dt: number, elapsed: number, biomeId: BiomeId): void {
+		if (biomeId === "amazon_forest") {
+			this.birdBodyMat.color.setHex(0xdc2626);
+			this.birdWingMat.color.setHex(0xfacc15);
+		} else if (biomeId === "swamp") {
+			this.birdBodyMat.color.setHex(0xf8fafc);
+			this.birdWingMat.color.setHex(0xe2e8f0);
+		} else if (biomeId === "drought") {
+			this.birdBodyMat.color.setHex(0x7c2d12);
+			this.birdWingMat.color.setHex(0xb45309);
+		} else {
+			this.birdBodyMat.color.setHex(0x1e293b);
+			this.birdWingMat.color.setHex(0x334155);
+		}
+
 		if (!this.flockActive) {
 			this.flockTimer -= dt;
 			if (this.flockTimer <= 0) {
 				this.flockActive = true;
 				this.flockProgress = 0;
-				this.flockDuration = 15 + Math.random() * 9;
+				this.flockDuration = 12 + Math.random() * 6;
 				this.flockDirection = Math.random() > 0.5 ? 1 : -1;
-				this.flockHeight = 9 + Math.random() * 6;
+				this.flockHeight = 8.5 + Math.random() * 5.5;
 				this.flockGroup.visible = true;
 			}
 			return;
@@ -311,7 +336,7 @@ export class WeatherSystem {
 		if (this.flockProgress >= 1) {
 			this.flockActive = false;
 			this.flockGroup.visible = false;
-			this.flockTimer = 14 + Math.random() * 16;
+			this.flockTimer = 6 + Math.random() * 5;
 			return;
 		}
 

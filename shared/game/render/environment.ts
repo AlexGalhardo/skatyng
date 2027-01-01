@@ -16,10 +16,17 @@ import type { WeatherVisualState } from "./weather.ts";
 const SEGMENT_LENGTH = 12;
 const SEGMENT_COUNT = 20;
 
+interface SwayTarget {
+	obj: THREE.Object3D;
+	phase: number;
+	strength: number;
+}
+
 interface RoadSegment {
 	group: THREE.Group;
 	dynamicProps: THREE.Group;
 	floodWaterGroup: THREE.Group;
+	swayTargets: SwayTarget[];
 	hydratedKey: string;
 }
 
@@ -227,7 +234,13 @@ export class MountainEnvironment {
 		for (let i = 0; i < SEGMENT_COUNT; i += 1) {
 			const { group, dynamicProps, floodWaterGroup } = this.buildBaseRoadSegment();
 			this.root.add(group);
-			this.segments.push({ group, dynamicProps, floodWaterGroup, hydratedKey: "" });
+			this.segments.push({
+				group,
+				dynamicProps,
+				floodWaterGroup,
+				swayTargets: [],
+				hydratedKey: "",
+			});
 		}
 
 		// Procedural sky dome (non-tilted world space)
@@ -451,21 +464,23 @@ export class MountainEnvironment {
 
 	private hydrateSegmentProps(
 		target: THREE.Group,
+		swayTargets: SwayTarget[],
 		layout: ProceduralSegmentLayout,
 		biomeId: BiomeId,
 	): void {
 		target.clear();
+		swayTargets.length = 0;
 
 		if (biomeId === "amazon_forest") {
-			this.hydrateAmazonProps(target, layout);
+			this.hydrateAmazonProps(target, swayTargets, layout);
 			return;
 		}
 		if (biomeId === "swamp") {
-			this.hydratePantanalProps(target, layout);
+			this.hydratePantanalProps(target, swayTargets, layout);
 			return;
 		}
 		if (biomeId === "drought") {
-			this.hydrateSertaoProps(target, layout);
+			this.hydrateSertaoProps(target, swayTargets, layout);
 			return;
 		}
 
@@ -521,6 +536,11 @@ export class MountainEnvironment {
 			tree.position.set(treeSpec.x, 0, treeSpec.z);
 			tree.scale.setScalar(treeSpec.scale);
 			target.add(tree);
+			swayTargets.push({
+				obj: tree,
+				phase: treeSpec.x * 0.35 + treeSpec.z * 0.45,
+				strength: 0.055,
+			});
 		}
 
 		const lm = layout.landmark;
@@ -544,7 +564,11 @@ export class MountainEnvironment {
 	/**
 	 * Amazon Rainforest: dense lush green canopy trees, broadleaf palms & tropical understory — NO mountains!
 	 */
-	private hydrateAmazonProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+	private hydrateAmazonProps(
+		target: THREE.Group,
+		swayTargets: SwayTarget[],
+		layout: ProceduralSegmentLayout,
+	): void {
 		// Replace mountain cliffs with towering emergent Amazonian canopy trees
 		for (const cliff of layout.cliffs) {
 			const giant = new THREE.Group();
@@ -574,6 +598,11 @@ export class MountainEnvironment {
 			giant.position.set(cliff.x * 0.82, 0, cliff.z);
 			giant.rotation.y = cliff.rotationY;
 			target.add(giant);
+			swayTargets.push({
+				obj: giant,
+				phase: cliff.x * 0.25 + cliff.z * 0.35,
+				strength: 0.048,
+			});
 		}
 
 		// Dense Amazonian tropical trees + lush ground ferns/bushes flanking the road
@@ -608,13 +637,22 @@ export class MountainEnvironment {
 			tree.position.set(treeSpec.x, 0, treeSpec.z);
 			tree.scale.setScalar(treeSpec.scale * 0.95);
 			target.add(tree);
+			swayTargets.push({
+				obj: tree,
+				phase: treeSpec.x * 0.35 + treeSpec.z * 0.45,
+				strength: 0.075,
+			});
 		}
 	}
 
 	/**
 	 * Pantanal Wetlands: flooded lakes, floating giant lily pads & low green marsh plants — NO mountains!
 	 */
-	private hydratePantanalProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+	private hydratePantanalProps(
+		target: THREE.Group,
+		swayTargets: SwayTarget[],
+		layout: ProceduralSegmentLayout,
+	): void {
 		// Floating Pantanal lily pads (vitórias-régias) scattered across the flooded lakes
 		for (const cliff of layout.cliffs) {
 			const cluster = new THREE.Group();
@@ -661,13 +699,22 @@ export class MountainEnvironment {
 			marsh.position.set(treeSpec.x, 0.08, treeSpec.z);
 			marsh.scale.setScalar(treeSpec.scale * 0.85);
 			target.add(marsh);
+			swayTargets.push({
+				obj: marsh,
+				phase: treeSpec.x * 0.4 + treeSpec.z * 0.5,
+				strength: 0.095,
+			});
 		}
 	}
 
 	/**
 	 * Sertão Drought: sun-baked yellow/orange/red/brown mesas, mandacaru cacti & dry caatinga scrub.
 	 */
-	private hydrateSertaoProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+	private hydrateSertaoProps(
+		target: THREE.Group,
+		swayTargets: SwayTarget[],
+		layout: ProceduralSegmentLayout,
+	): void {
 		// Low flat-topped terracotta / red-brown sandstone mesas (no snow caps)
 		for (const cliff of layout.cliffs) {
 			const mesa = new THREE.Mesh(this.cliffRockGeo, this.cliffMat);
@@ -715,6 +762,11 @@ export class MountainEnvironment {
 			group.position.set(treeSpec.x, 0, treeSpec.z);
 			group.scale.setScalar(treeSpec.scale * 0.9);
 			target.add(group);
+			swayTargets.push({
+				obj: group,
+				phase: treeSpec.x * 0.3 + treeSpec.z * 0.4,
+				strength: treeSpec.variant === 0 ? 0.028 : 0.065,
+			});
 		}
 
 		const lm = layout.landmark;
@@ -845,11 +897,14 @@ export class MountainEnvironment {
 			fog: false,
 		});
 		const cloudConfigs: Array<[number, number, number, number]> = [
-			[-64, 38, -165, 1.8],
-			[-16, 48, -185, 2.1],
-			[44, 40, -172, 1.7],
-			[88, 30, -155, 1.5],
-			[-86, 28, -148, 1.6],
+			[-98, 42, -172, 1.9],
+			[-58, 36, -158, 1.75],
+			[-18, 48, -186, 2.15],
+			[22, 34, -152, 1.6],
+			[56, 44, -176, 1.9],
+			[94, 30, -155, 1.55],
+			[-32, 28, -142, 1.45],
+			[74, 52, -195, 2.0],
 		];
 
 		for (const [x, y, z, scale] of cloudConfigs) {
@@ -903,16 +958,39 @@ export class MountainEnvironment {
 			if (seg.hydratedKey !== key) {
 				seg.hydratedKey = key;
 				const layout = generateEnvironmentSegment(runSeed, worldSegIndex);
-				this.hydrateSegmentProps(seg.dynamicProps, layout, segBiomeId);
+				this.hydrateSegmentProps(seg.dynamicProps, seg.swayTargets, layout, segBiomeId);
+			}
+		}
+
+		// Animate wind blowing through trees, rainforest canopies, bushes & marsh reeds
+		const windPower = 0.8 + weather.cloudCover * 0.85 + weather.roadWetness * 0.55;
+		const windFreq = 2.35 + weather.cloudCover * 0.9;
+		for (let i = 0; i < this.segments.length; i += 1) {
+			const targets = this.segments[i]!.swayTargets;
+			for (let j = 0; j < targets.length; j += 1) {
+				const st = targets[j]!;
+				st.obj.rotation.z =
+					Math.sin(elapsed * windFreq + st.phase) * st.strength * windPower;
+				st.obj.rotation.x =
+					Math.cos(elapsed * (windFreq * 0.72) + st.phase * 1.3) *
+					st.strength *
+					0.45 *
+					windPower;
 			}
 		}
 
 		// Slowly rotate the distant alpine horizon as the skater winds around mountain switchbacks
 		this.backdropRoot.rotation.y += curvature * speed * dt * 1.35;
 
+		// Continuously drift clouds across the sky with gentle wind speed & wrap-around
+		const cloudWindSpeed = 3.2 + weather.cloudCover * 3.5;
 		for (let i = 0; i < this.clouds.length; i += 1) {
 			const cloud = this.clouds[i]!;
-			cloud.position.x += Math.sin(elapsed * 0.22 + i) * 0.018;
+			cloud.position.x += (cloudWindSpeed + (i % 3) * 0.85) * dt;
+			cloud.position.y += Math.sin(elapsed * 0.45 + i * 1.1) * 0.008;
+			if (cloud.position.x > 125) {
+				cloud.position.x = -125;
+			}
 		}
 
 		const { current, next, blend } = getBiomeBlend(playerZ, runSeed);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getBiomeForDistance } from "../config/biomes.ts";
 import { PHYSICS_CONFIG, ROAD_CONFIG } from "../config/constants.ts";
 import type { SimulationEvent, SimulationSnapshot } from "../simulation/types.ts";
 import { MountainEnvironment } from "./environment.ts";
@@ -247,7 +248,13 @@ export class SceneRenderer {
 		const player = snapshot.player;
 		const curvature = getMountainCurvature(player.z);
 
-		this.lastWeatherState = this.weather.update(dt, this.elapsed, player.x, snapshot.speed);
+		this.lastWeatherState = this.weather.update(
+			dt,
+			this.elapsed,
+			player.x,
+			snapshot.speed,
+			snapshot.biome.id,
+		);
 		this.environment.update(
 			player.z,
 			snapshot.seed,
@@ -316,7 +323,8 @@ export class SceneRenderer {
 			activeIds.add(obs.id);
 			let mesh = this.obstacleMeshes.get(obs.id);
 			if (!mesh) {
-				mesh = createObstacleMesh(obs);
+				const obsBiomeId = getBiomeForDistance(Math.max(0, obs.z), snapshot.seed).id;
+				mesh = createObstacleMesh(obs, obsBiomeId);
 				this.obstacleMeshes.set(obs.id, mesh);
 				this.worldRoot.add(mesh);
 			}
