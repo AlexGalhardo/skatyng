@@ -1,8 +1,8 @@
 # Skatyng — Project Status
 
 > **Last Updated:** 2027-01-01  
-> **Current Version:** `0.2.0`  
-> **Current Phase:** v0.2.0 — -20° Downhill Slope Camera, Realistic PBR Graphics, Wider Highway, Gradual Difficulty Ramp, Roguelite Upgrades & 6,200-Run Automated Playtest Bot Verified!
+> **Current Version:** `0.3.0`  
+> **Current Phase:** v0.3.0 — 25% Gentler Speed & Difficulty Ramp, Randomized 1,000 m Biomes (Snow, Blue Forest, Misty Swamp, Arid Drought), Skate SVG App Icons, macOS `.dmg` & Linux `.AppImage` Packaging!
 
 ---
 

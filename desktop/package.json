@@ -1,6 +1,6 @@
 {
 	"name": "@skatyng/desktop",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Skatyng native Desktop + Steam build powered by Electrobun (Bun + CEF + Steamworks FFI).",
 	"private": true,
 	"type": "module",

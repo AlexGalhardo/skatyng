@@ -1,6 +1,6 @@
 {
 	"name": "skatyng",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Colorful stylized 3D downhill skateboarding endless runner built with Three.js, TypeScript 7.1, Tailwind CSS v4, and Bun 1.5.",
 	"private": true,
 	"type": "module",
