@@ -24,14 +24,8 @@ Free and open source for **Web, Desktop + Steam (macOS, Windows, Linux via Elect
 <br/>
 
 <p align="center">
-  <img src="site/public/media/expert-bot-gameplay.gif" alt="Skatyng — Live Expert AI Bot downhill gameplay on Mount Everest (30-degree slope, winding mountain curves, procedural PBR 3D)" width="100%">
-</p>
-
-<details>
-  <summary>Full 60-second HD gameplay recording (MP4, 30 fps)</summary>
-  <br/>
   <video src="site/public/media/expert-bot-gameplay.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</details>
+</p>
 
 </div>
 

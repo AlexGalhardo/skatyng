@@ -1,41 +1,45 @@
-# Skatyng — Art Direction & Visual Bible
+# Skatyng — Art Direction & Visual Bible (`v0.2.0`)
 
-> **Target Aesthetic:** Colorful Stylized 3D (_Subway Surfers_ meets sunny alpine downhill skateboarding).
+> **Target Aesthetic:** High-Detail Procedural PBR 3D Alpine Downhill (_Steep / Riders Republic_ alpine atmosphere paired with _Subway Surfers_ instant 3-lane arcade readability).
 
 ---
 
 ## 1. Visual Principles
 
-1. **Bold, Joyful Saturation:** High-value, clean hues inspired by arcade cartoon worlds. Avoid muddy realistic greys or dark gritty lighting.
-2. **Instant Gameplay Readability (Figure-Ground Separation):**
-    - **Road Asphalt:** Clean medium-cool slate (`#384152`) with crisp bright white lane dashes and vivid colored curbs so obstacles and golden coins pop immediately against the surface.
-    - **Hazard Color Coding:**
-        - Jumpable Low Barriers: High-vis **Safety Yellow (`#ffd43b`)** + charcoal stripes.
-        - Duckable Overhead Gantries: **Alpine Red (`#ff5252`)** + crisp white chevron beams.
-        - Launch Ramps: Glowing **Electric Lime-Yellow (`#d8f53b`)** chevron arrows.
-        - Solid Vehicles (Vans): Saturated turquoise (`#22b8cf`), coral (`#ff6b6b`), or cobalt (`#4c6ef5`) bodies with cream roofs indicating rideable top surfaces.
-        - Collectibles: Warm spinning **Gold (`#ffca28`)** coins with bright inner sparkle ring.
-3. **Cel-Shaded Toon Lighting:**
-    - All core 3D actors and props use `THREE.MeshToonMaterial` with a custom 3-tone crisp gradient texture (`NearestFilter`), lit by a bright directional alpine sun + warm-sky/cool-ground `HemisphereLight`.
-    - Grounded dark translucent contact shadow ovals sit directly beneath the skater, vehicles, and barriers so jump height and landing alignment are effortlessly readable.
-4. **Expressive Character Silhouette:**
-    - Vibrant **Coral-Orange Hoodie**, crisp **Cyan Helmet**, **Yellow Backpack**, dark athletic pants, bright skate shoes, and a **Neon Teal & Yellow Deck** with bright orange urethane wheels.
-    - Animated carving body lean, pumping arms, ollie kickflip board spin, compact aerodynamic downhill tuck, and celebratory glowing energy sphere when Shielded.
+1. **Realistic Procedural PBR Materials (Three.js r188):**
+    - Replaced flat cel-shading with `MeshStandardMaterial` and `MeshPhysicalMaterial` (`clearcoat`, `metalness`, `roughness`) driven by cached procedural `CanvasTexture` generators in `shared/game/render/pbr-materials.ts`:
+        - **Weathered Alpine Asphalt:** aggregate mineral speckles, subtle 3-lane tire wear tracks, transverse tar expansion seams, bump & roughness maps (turning glossy/reflective during Alpine Rain!).
+        - **Wind-Swept Snow:** drift troughs + crystalline micro-sparkle bump map.
+        - **Striated Alpine Granite:** layered rock fractures over high-subdivision displaced icosahedrons (`detail: 2`).
+        - **Weathered Cedar Timber:** wood plank grain & seams for alpine chalets, ski gantries, and ramp supports.
+        - **Reflective Hazard Stripes & Grip Tape:** crisp industrial yellow/black chevrons and fine silicon-carbide skateboard grip.
+2. **AAA-Style Lighting, IBL & Shadows:**
+    - **Procedural Alpine IBL (`PMREMGenerator`):** sky-to-snow studio dome with bright sun disc for authentic metallic & clearcoat reflections on trucks, helmets, vans, and gold coins.
+    - **3-Point Lighting + `PCFSoftShadowMap`:** shadow-casting directional sun (`2048x2048` High-DPI / `1024x1024` standard), sky/snow `HemisphereLight`, cool valley rim fill, and `ACESFilmicToneMapping`.
+3. **Dramatic `-30°` Downhill Plunge & Winding Mountain Curves:**
+    - `worldRoot` is pitched at `-30°` while `backdropRoot` (sky dome, sun, clouds, distant craggy mountain ranges) remains upright in world space, creating a visceral downhill chute plunging into the valley below.
+    - Wide **13.6 m** 3-lane highway (`3.6 m` lanes) fills ~90% of the lower viewport and bends continuously along multi-harmonic mountain switchbacks (`road-curve.ts`) with subtle camera banking.
+4. **Instant Gameplay Readability (Color-Coded Silhouettes):**
+    - **Low Barriers:** Steel A-frame + reflective yellow/black chevron board + glowing red warning beacons.
+    - **Ski Gantries:** Timber/steel posts + bold alpine red/white downward chevron beam + snow-capped roof.
+    - **Launch Ramps:** Unmistakable glowing **neon-lime side rails**, upward glowing yellow chevron arrows, and flush top launch lip directly mating onto van roofs.
+    - **Mountain Vans:** Clearcoat metallic paint (`#0284c7`, `#dc2626`, `#2563eb`, `#d97706`), white roof with amber traction deck pad, roof rack, tinted glass, alloy wheels, and LED brake lights.
+    - **Dynamic Weather & Wildlife (`weather.ts`):** 15–30s random cycles of _Sunny_, _Cloudy_ (appearing/disappearing sun), _Snowfall_ (320 snowflakes), and _Alpine Rain_ (300 rain streaks + wet reflective tarmac), plus animated flocks of 3D alpine birds.
 
 ---
 
 ## 2. Biome Color Script
 
-| Biome               | Distance Range  | Sky Zenith | Horizon / Fog | Cliff Accent               | Foliage / Props                              |
-| ------------------- | --------------- | ---------- | ------------- | -------------------------- | -------------------------------------------- |
-| **Alpine Summit**   | `0 – 600 m`     | `#2b95ff`  | `#a8e4ff`     | `#748cab` + snow `#f8fafc` | Deep alpine pine `#1f8a5b`                   |
-| **Pine Ridge**      | `600 – 1400 m`  | `#1e90e6`  | `#b8f2e6`     | `#8d6e63`                  | Emerald & lime pines `#2b9348`               |
-| **Sunset Canyon**   | `1400 – 2400 m` | `#7048e8`  | `#ff9e7d`     | `#d95d39`                  | Warm golden-olive pines `#5c8001`            |
-| **Twilight Valley** | `2400 m+`       | `#1a1b4b`  | `#5f3dc4`     | `#3b2c66`                  | Electric teal & violet reflections `#20c997` |
+| Biome               | Distance Range  | Sky Zenith | Horizon / Fog | Cliff Accent               | Foliage / Props                        |
+| ------------------- | --------------- | ---------- | ------------- | -------------------------- | -------------------------------------- |
+| **Alpine Summit**   | `0 – 600 m`     | `#2692ff`  | `#a6e3ff`     | `#6f86a8` + snow `#f8fbff` | Deep alpine pine `#1b998b`             |
+| **Pine Ridge**      | `600 – 1400 m`  | `#1d9bf0`  | `#baf2e6`     | `#8d6e63`                  | Emerald & lime pines `#2b9348`         |
+| **Sunset Canyon**   | `1400 – 2400 m` | `#6c42d9`  | `#ff9a76`     | `#d95d39`                  | Warm golden-olive pines `#709731`      |
+| **Twilight Valley** | `2400 m+`       | `#18194a`  | `#6b3fa0`     | `#41326e`                  | Electric teal & cyan accents `#00bbf9` |
 
 ---
 
 ## 3. UI & HUD Styling (Tailwind CSS v4)
 
-- **Arcade Sticker Aesthetic:** Chunky rounded pills, crisp white/dark borders, subtle hard drop shadows (`shadow-[0_4px_0_rgba(15,23,42,0.45)]`), tabular numerals (`tabular-nums`) for jitter-free distance/score/speed readouts, and energetic bouncy button states.
-- **Uncluttered Play Space:** Keep the center 70% of the viewport completely clear during active runs; anchor meters/score top-right, coins/biome top-left, active power-ups left rail, and shield charge / pause compactly at the edges.
+- **Crisp Arcade Glass Pills:** High-contrast dark translucent pills, tabular numerals (`tabular-nums`), Everest altitude (`EVEREST ALT 8,849 m`), active weather badge, live version badge (`v0.2.0`), Fullscreen (`F11`) controls, GitHub link, Upgrades shop, and optional `EXPERT BOT PLAYING` badge.
+- **Uncluttered Play Space:** Center 70% of the viewport stays completely open for high-speed obstacle reading.

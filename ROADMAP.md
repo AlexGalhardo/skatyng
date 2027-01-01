@@ -92,11 +92,26 @@
 
 ---
 
-## Phase VI — Future Evolution (Post-`v0.1.0` Backlog)
+## Phase VI — `v0.2.0` Realism, Everest Descent, AI Bot & Multi-Platform Expansion (`v0.2.0`)
+
+**Goal:** Elevate 3D visual realism, authentic 30° winding mountain descent, gradual difficulty + roguelite progression, automated 6,200-run AI playtesting, and multi-platform packaging (Web, Desktop + Steam, Android, GitHub Pages).
+
+- [x] Upgrade renderer to procedural PBR materials, PMREM alpine IBL, `PCFSoftShadowMap` shadows, wider 13.6 m highway, `-30°` downhill slope, and winding mountain curves
+- [x] Add 15–30s randomized dynamic weather (Sunny, Cloudy, Snowfall, Rain with wet tarmac) + flying alpine bird flocks
+- [x] Fix launch ramp geometry & flush van-roof transitions with glowing neon-lime rails and upward chevrons
+- [x] Implement gradual difficulty ramp (32 → 128 km/h, 24 m → 4.5 m chunk gaps) + Mount Everest 8,849 m altitude goal
+- [x] Implement 5 permanent coin-funded roguelite upgrades (`Magnet Coils`, `Score Booster`, `Titanium Shield`, `Aero Springs`, `Turbo Thrusters`) + Upgrades Shop UI
+- [x] Build Everest-grade DP Expert AI bot (70–86.7% Everest completion), live **See Bot Playing** toggle, and 6,200-run benchmark report (`docs/bot-benchmarks.md`)
+- [x] Restructure into multi-platform monorepo (`shared/`, `web/`, `desktop/` Electrobun + Steamworks + Inno Setup 7.1.1, `mobile/` Capacitor Android, `site/` Astro 7.5.4 + playable `/play` on GitHub Pages)
+- [x] Enforce Bun >= 1.5.0, add `bun run compile` standalone native binary, add `.githooks/` (`pre-commit` & `pre-push`), Fullscreen (`F11`), live version badge, GitHub link, and OSS community files
+
+---
+
+## Phase VII — Future Evolution (Post-`v0.2.0` Backlog)
 
 - [ ] Integrate **ElevenLabs** studio sound effects and dynamic downhill music tracks (replacing placeholder Web Audio synth)
 - [ ] Daily seeded mountain challenge runs with shareable seed codes
 - [ ] Unlockable skateboard decks, hoodies, and trails purchased with collected coins
 - [ ] Moving oncoming mountain vehicles (snow plows / alpine patrol trucks) in upper difficulty tiers
 - [ ] Mission objectives system for permanent score multiplier upgrades
-- [ ] Curved mountain road visual shader (Subway Surfers-style gentle horizon bend) & optional WebGPU backend toggle
+- [ ] Optional WebGPU backend toggle & Steam Store launch (Steam Achievements + Cloud Saves)
