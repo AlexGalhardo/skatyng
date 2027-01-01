@@ -2,7 +2,7 @@ name: Build Desktop (Inno Setup 7.1.1) & Android APK
 
 on:
     push:
-        branches: [main, "release/**"]
+        branches: [main]
         tags: ["v*"]
     pull_request:
         branches: [main]
@@ -33,23 +33,27 @@ jobs:
             - name: Install Inno Setup 7.1.1
               shell: pwsh
               run: |
-                  $iscc = Get-ChildItem -Path "C:\Program Files (x86)\Inno Setup *", "C:\Program Files\Inno Setup *" -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-                  if (-not $iscc) {
-                    choco install innosetup --version=7.1.1 -y --no-progress
-                    if ($LASTEXITCODE -ne 0) {
-                      choco install innosetup -y --no-progress
-                    }
+                  $targetDir = "C:\InnoSetup"
+                  try {
+                    Invoke-WebRequest -Uri "https://files.jrsoftware.org/is/7/innosetup-7.1.1.exe" -OutFile "$env:TEMP\innosetup.exe" -ErrorAction Stop
+                    Start-Process -FilePath "$env:TEMP\innosetup.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS /DIR=$targetDir" -Wait
+                  } catch {
+                    Write-Host "Direct Inno Setup 7.1.1 download failed, falling back to Chocolatey..."
+                    choco install innosetup -y --no-progress
                   }
 
             - name: Compile Skatyng Windows .exe Installer
               shell: pwsh
               run: |
-                  $iscc = Get-ChildItem -Path "C:\Program Files (x86)\Inno Setup *", "C:\Program Files\Inno Setup *" -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
-                  if (-not $iscc) {
+                  $isccCmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+                  $isccPath = if ($isccCmd) { $isccCmd.Source } else {
+                    (Get-ChildItem -Path "C:\InnoSetup", "C:\Program Files (x86)\Inno Setup *", "C:\Program Files\Inno Setup *", "$env:LOCALAPPDATA\Programs\Inno Setup *" -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+                  }
+                  if (-not $isccPath) {
                     throw "ISCC.exe not found after Inno Setup installation."
                   }
-                  Write-Host "Using Inno Setup compiler: $($iscc.FullName)"
-                  & $iscc.FullName desktop\installer\skatyng.iss
+                  Write-Host "Using Inno Setup compiler: $isccPath"
+                  & $isccPath desktop\installer\skatyng.iss
                   if ($LASTEXITCODE -ne 0) {
                     exit $LASTEXITCODE
                   }

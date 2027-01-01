@@ -1,78 +1,60 @@
-# Skatyng — Technical Architecture
+# Skatyng — Technical Architecture (`v0.2.0`)
 
-## 1. Architectural Philosophy
+## 1. Multi-Platform Monorepo Architecture
 
-Skatyng separates **pure deterministic game simulation** from **Three.js 3D presentation**, **Web Audio synthesis**, **localStorage persistence**, and **Tailwind CSS v4 UI**.
+Skatyng separates **pure deterministic game simulation** from **Three.js r188 PBR presentation**, **Web Audio synthesis**, **localStorage persistence**, and **platform wrappers** across Web, Desktop + Steam, Mobile (Android), and the Astro landing site:
 
 ```text
-src/
-├── index.html                  # App entrypoint loaded by Bun.serve & Bun.build
-├── main.ts                     # Bootstraps GameController, Renderer, Audio, UI, Input
-├── server.ts                   # Bun 1.5 dev/static server with Tailwind v4 plugin
-├── styles/
-│   └── app.css                 # @import "tailwindcss", @theme tokens & custom animations
-├── game/
-│   ├── config/
-│   │   ├── constants.ts        # All tunable gameplay, physics, scoring & road metrics
-│   │   └── biomes.ts           # Mountain descent biome palettes & elevation thresholds
-│   ├── simulation/
-│   │   ├── types.ts            # Pure simulation state, entities, events & snapshots
-│   │   ├── rng.ts              # Deterministic Mulberry32 seeded PRNG
-│   │   ├── patterns.ts         # Modular solvable obstacle/coin chunk library
-│   │   ├── collision.ts        # Precise AABB / ramp / near-miss math
-│   │   └── engine.ts           # Fixed-timestep endless runner simulation engine
-│   ├── render/
-│   │   ├── toon.ts             # Shared 3-band cel-shading gradient map & material helpers
-│   │   ├── skater-mesh.ts      # Articulated colorful stylized skater + board + aura rig
-│   │   ├── obstacle-meshes.ts  # Stylized 3D barriers, gantries, vans, ramps, boulders, coins, perks
-│   │   ├── environment.ts      # Scrolling mountain road, cliffs, pines, cabins, peaks & sky
-│   │   ├── particles.ts        # Pooled zero-allocation spark/coin/burst/wind particle system
-│   │   └── scene-renderer.ts   # Main Three.js r188 renderer, camera juice, lighting & loop sync
-│   ├── audio/
-│   │   └── sound-engine.ts     # Pure Web Audio procedural SFX & downhill synth pulse
-│   ├── input/
-│   │   └── input-controller.ts # Keyboard + touch swipe gesture mapper
-│   ├── storage/
-│   │   └── history-store.ts    # Versioned localStorage run history, career stats & settings
-│   └── controller.ts           # Coordinates rAF loop, fixed-step accumulator, audio & UI
-└── ui/
-    └── ui-manager.ts           # Tailwind v4 HUD, Main Menu, Pause, Summary, History & Settings
+skatyng/
+├── shared/                     # 100% shared across Web, Desktop & Mobile
+│   ├── styles/app.css          # Tailwind CSS v4 (@import "tailwindcss", @theme tokens)
+│   ├── ui/ui-manager.ts        # Arcade HUD, Main Menu (+ GitHub link), Upgrades, History, Settings
+│   └── game/
+│       ├── config/
+│       │   ├── constants.ts    # 30° slope, wide 13.6m road, Everest 8,849m, gradual difficulty
+│       │   ├── biomes.ts       # 4 transitioning alpine descent biomes
+│       │   └── upgrades.ts     # 5 permanent coin-funded roguelite upgrades (Lv 0 -> Lv 5)
+│       ├── simulation/
+│       │   ├── types.ts        # Pure simulation state, entities, events & snapshots
+│       │   ├── rng.ts          # Deterministic Mulberry32 seeded PRNG
+│       │   ├── patterns.ts     # Modular solvable obstacle/coin chunks (flush ramp -> van fit)
+│       │   ├── collision.ts    # Precise AABB / ramp / van roof / near-miss math
+│       │   └── engine.ts       # Fixed-timestep (60 Hz) endless runner simulation engine
+│       ├── bot/
+│       │   └── playtest-bot.ts # Everest-grade DP Expert AI bot + novice/intermediate profiles
+│       ├── render/
+│       │   ├── pbr-materials.ts# Procedural PBR CanvasTextures, PMREM alpine IBL, shadow helpers
+│       │   ├── road-curve.ts   # Winding mountain switchback curvature math
+│       │   ├── weather.ts      # 15-30s randomized Sunny/Cloudy/Snow/Rain + flying alpine birds
+│       │   ├── skater-mesh.ts  # High-detail PBR skater + rounded maple skateboard + aura rig
+│       │   ├── obstacle-meshes.ts # PBR clearcoat vans, barriers, gantries, glowing ramps, boulders
+│       │   ├── procedural-terrain.ts # Infinite seeded mountain props outside wide 13.6m highway
+│       │   ├── environment.ts  # Curved 12m road segments, guardrails, pines, cabins, alpine peaks
+│       │   ├── particles.ts    # Pooled zero-allocation InstancedMesh particle system
+│       │   └── scene-renderer.ts # Three.js r188 renderer, 30° chase camera, PCFSoftShadowMap
+│       ├── audio/sound-engine.ts # Muted-by-default placeholder Web Audio synthesizer
+│       ├── input/              # Keyboard + W3C Gamepad (PS4/PS5/Xbox/Switch + rumble) + Touch
+│       ├── storage/history-store.ts # Versioned localStorage profile, coinBank, upgrades & runs
+│       └── controller.ts       # rAF loop, fixed-step accumulator, Expert Bot autopilot hook
+├── web/                        # Bun 1.5 web entrypoint, dev server & `bun compile` standalone binary
+├── desktop/                    # Electrobun (CEF mode) + Bun FFI Steamworks + Inno Setup 7.1.1 (.exe)
+├── mobile/                     # Capacitor Android wrapper + Haptics/StatusBar bridge (.apk/.aab)
+├── site/                       # Astro 7.5.4 GitHub Pages landing site (alexgalhardo.github.io/skatyng)
+├── tests/                      # 31 deterministic unit, solvability, storage, gamepad & bot tests
+└── scripts/                    # build.ts, compile.ts, preview.ts, verify-browser.ts, record-bot-video.ts
 ```
 
 ---
 
 ## 2. Key Technical Invariants
 
-1. **Zero DOM / Three.js imports inside `src/game/simulation/`:**
-    - Allows `bun test` to run thousands of simulated downhill runs in milliseconds without a browser.
-    - Guarantees deterministic reproducibility given the same seed and input sequence.
-
-2. **Fixed-Timestep Simulation (`1 / 60 s`) with Clamped Frame Delta:**
-    - Browser frame drops or tab switches clamp incoming frame `dt` to `0.05 s`, stepping simulation in consistent increments so jump arcs, ramp transitions, and collision checks behave identically on 60 Hz, 120 Hz, and 144 Hz monitors.
-
-3. **Coordinate Convention:**
-    - Player skates forward along **negative Z** (`z` decreases as distance increases, matching Three.js standard camera forward look direction), OR equivalently simulation tracks positive `distance` (`z = -distance` in world space, with relative entity offset `relZ = entity.z - player.distance`).
-    - Specifically: simulation uses **positive increasing `z`** for forward downhill distance (`0 m → ∞`), while the Three.js renderer maps simulation forward coordinate `relZ = entity.z - player.z` to Three.js `-relZ` so the skater stays visually anchored near `z = 0` in world space!
-    - **Why anchor player at Three.js `z = 0`?** Eliminates floating-point precision jitter (`WebGL` single-precision float32 artifacts) even on 50,000-meter marathon runs!
-
-4. **Downhill Slope Visual Framing:**
-    - The road and world group are subtly pitched downward (`~-4.5°` visual pitch feel combined with elevated chase camera and downhill horizon parallax) so the mountain visibly drops away ahead of the skater while keeping obstacle height & jump clearance crystal clear.
-
-5. **Zero-Allocation Hot Path:**
-    - Particles use a pre-allocated fixed ring buffer (`InstancedMesh` with reused `Object3D` dummy).
-    - Scenery road segments recycle seamlessly when passing behind the camera (`relZ < -22`).
-    - Entity meshes are synchronized by stable entity ID map and disposed cleanly on despawn.
-
----
-
-## 3. Build & Quality Pipeline (Bun 1.5 Native)
-
-| Command             | Tool                             | Purpose                                                    |
-| ------------------- | -------------------------------- | ---------------------------------------------------------- |
-| `bun run dev`       | `bun --hot src/server.ts`        | Live dev server with Tailwind v4 via `bun-plugin-tailwind` |
-| `bun run build`     | `scripts/build.ts` (`Bun.build`) | Production bundle into `dist/`                             |
-| `bun run test`      | `bun test`                       | Simulation, solvability, collision & storage test suite    |
-| `bun run check`     | `bun check`                      | Native TypeScript 7.1 multithreaded type check             |
-| `bun run lint`      | `bun lint`                       | Native Bun 1.5 linter                                      |
-| `bun run fmt:check` | `bun fmt --check`                | Native formatter verification (1 tab = 4 spaces)           |
-| `bun run verify`    | Combined gate                    | Runs fmt, lint, check, test, and production build          |
+1. **Zero DOM / Three.js imports inside `shared/game/simulation/` and `shared/game/config/`:**
+    - Enables `bun test` and `bun run bot:benchmark` to run 6,200+ headless runs at >120,000 ticks/sec.
+2. **Drain-at-End Event Queue (`SkatyngSimulation.step()`):**
+    - `queueAction()` pushes `lane_switch`, `jump`, `duck`, and `shield_activate` events _before_ `step()` runs. `step()` MUST drain `this.pendingEvents` at the **end** of `step()`, never clear it at the start!
+3. **Coordinate & 30° Downhill Slope Convention:**
+    - Simulation tracks positive forward `z` (`0 m -> ∞`). Renderer anchors skater at Three.js `z = 0`, maps entities to `threeZ = -(entity.z - player.z)`, pitches `worldRoot` at `-30°`, and applies `sampleRoadCurve(threeZ, curvature)` so the road winds around mountain switchbacks while keeping distant `backdropRoot` non-tilted.
+4. **Ramp Extrusion Orientation & Flush Van Fit:**
+    - `ExtrudeGeometry` rotated by `+Math.PI / 2` around Y maps shape `+x` to `-threeZ` (far/high end) and `-x` to `+threeZ` (near/low entry). Every `ramp` -> `van` pair in `patterns.ts` uses `van.zOffset = ramp.zOffset + 5.95`.
+5. **Bun 1.5+ Native Toolchain & Git Hooks:**
+    - Enforced via `.bun-version`, `package.json` (`engines.bun >= 1.5.0`), and `.githooks/` (`pre-commit`: `fmt:check + lint + check`; `pre-push`: full `bun run verify`).

@@ -1,18 +1,18 @@
 ---
 name: skatyng-renderer
-description: Guidance for maintaining Skatyng's colorful stylized Three.js r188 3D visuals, toon shaders, skater animation rig, and performance budget.
+description: Guidance for maintaining Skatyng's Three.js r188 procedural PBR 3D visuals, 30-degree downhill slope camera, winding mountain curves, dynamic weather, and performance budget.
 ---
 
-# Skatyng Colorful Stylized 3D Renderer Skill
+# Skatyng 3D PBR Renderer Skill
 
 ## When to Use
 
-Use this skill whenever modifying `src/game/render/` or `src/styles/app.css`.
+Use this skill whenever modifying `shared/game/render/` or `shared/styles/app.css`.
 
 ## Visual & Performance Standards
 
-- **Stylized Palette:** Use `createToonMaterial()` from `src/game/render/toon.ts` (shared 3-band `DataTexture` gradient map with `NearestFilter`) so every mesh shares consistent cel-shading.
-- **Coordinate Mapping:** The skater remains anchored at Three.js `z = 0`. Render all world objects at `threeZ = -(entity.z - player.z)` so distant marathon runs never experience float32 precision jitter.
-- **No Per-Frame Allocations:** Reuse module-level scratch `THREE.Vector3`, `THREE.Object3D`, and `THREE.Color` instances.
-- **Clean Disposal:** When an entity leaves the scene or the renderer disposes, remove meshes cleanly and avoid leaking GPU buffers.
-- **Visual Verification:** After significant visual changes, capture a live Chromium screenshot and inspect lighting, figure-ground contrast, and HUD overlap.
+- **Procedural PBR Materials:** Use `shared/game/render/pbr-materials.ts` (`createStandardMaterial`, `createPhysicalMaterial`, cached `CanvasTexture` generators, `createAlpineEnvironmentMap`, `enableShadows`) with `ACESFilmicToneMapping` and `PCFSoftShadowMap`.
+- **30° Downhill Slope & Winding Curves:** `worldRoot` is pitched at `-30°` (`ROAD_CONFIG.slopeDegrees`). Keep `environment.backdropRoot` attached directly to `scene` (non-tilted) so the alpine sky & valley horizon frame the steep plunge. Apply `sampleRoadCurve(threeZ, curvature)` from `road-curve.ts` to road segments, obstacles, coins, and power-ups.
+- **Ramp Extrusion Orientation:** In `obstacle-meshes.ts`, `ExtrudeGeometry` rotated `+Math.PI / 2` around Y maps shape `-x` -> `+threeZ` (near skater, low entry `y = 0`) and `+x` -> `-threeZ` (far end, flush with van roof `y = 2.35`). Always visually verify ramp orientation in Chromium screenshots if editing ramp geometry.
+- **Dynamic Weather & Wildlife:** `weather.ts` manages 15–30s cycles (Sunny, Cloudy, Snowfall, Rain) + flying 3D bird flocks using pooled `InstancedMesh` with zero per-frame allocations.
+- **Visual Verification:** After visual changes, run `bun run build && bun run scripts/verify-browser.ts` and inspect `.screenshots/` to verify 0 console/WebGL errors and crisp framing.
