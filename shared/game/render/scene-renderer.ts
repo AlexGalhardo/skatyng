@@ -101,7 +101,7 @@ export class SceneRenderer {
 
 		this.scene = new THREE.Scene();
 		this.scene.background = new THREE.Color(0x2692ff);
-		this.scene.fog = new THREE.FogExp2(0xa8d8ff, 0.0052);
+		this.scene.fog = new THREE.FogExp2(0xa8d8ff, 0.0022);
 
 		// Procedural alpine sky & sun IBL for realistic PBR reflections
 		this.envMap = createAlpineEnvironmentMap(this.renderer);
@@ -155,7 +155,8 @@ export class SceneRenderer {
 		const initH = Math.max(1, container.clientHeight || window.innerHeight);
 		this.composer = new EffectComposer(this.renderer);
 		this.composer.addPass(new RenderPass(this.scene, this.camera));
-		this.bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.24, 0.42, 0.92);
+		// High-threshold selective bloom so the upper horizon stays sharp and readable
+		this.bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.14, 0.28, 1.05);
 		this.composer.addPass(this.bloomPass);
 		this.composer.addPass(new OutputPass());
 	}
