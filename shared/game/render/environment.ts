@@ -1190,8 +1190,8 @@ export class MountainEnvironment {
 		this.roadMat.clearcoatRoughness = 0.08 + (1 - weather.roadWetness) * 0.2;
 
 		// Dynamic sun visibility (sun peeks through and hides behind clouds/storms)
-		this.sunMat.opacity = weather.sunVisibility;
-		this.sunHaloMat.opacity = weather.sunVisibility * 0.3;
+		this.sunMat.opacity = weather.sunVisibility * 0.85;
+		this.sunHaloMat.opacity = weather.sunVisibility * 0.14;
 		this.sunMesh.visible = weather.sunVisibility > 0.04;
 		this.sunHaloMesh.visible = weather.sunVisibility > 0.04;
 		sunLight.intensity = 0.85 + weather.sunVisibility * 1.55;
@@ -1260,7 +1260,8 @@ export class MountainEnvironment {
 		}
 		if (scene.fog instanceof THREE.FogExp2) {
 			this.lerpColor(scene.fog.color, current.fogHex, next.fogHex, blend);
-			scene.fog.density = 0.005 * weather.fogMultiplier;
+			// Subtle atmospheric depth that keeps the upcoming highway and obstacles crystal clear
+			scene.fog.density = 0.0022 * (1 + (weather.fogMultiplier - 1) * 0.45);
 		} else if (scene.fog instanceof THREE.Fog) {
 			this.lerpColor(scene.fog.color, current.fogHex, next.fogHex, blend);
 		}
