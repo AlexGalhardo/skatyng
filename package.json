@@ -14,7 +14,7 @@
 		"build": "bun run scripts/build.ts",
 		"compile": "bun run scripts/compile.ts",
 		"preview": "bun run scripts/preview.ts",
-		"test": "bun test",
+		"test": "bun test tests",
 		"check": "bun check --no-script",
 		"lint": "bun lint --no-script shared web tests scripts",
 		"lint:fix": "bun lint --no-script --fix shared web tests scripts",

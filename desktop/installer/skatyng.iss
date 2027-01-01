@@ -22,6 +22,7 @@ AllowNoIcons=yes
 LicenseFile=..\..\LICENSE.md
 OutputDir=..\build\installer
 OutputBaseFilename=Skatyng-{#MyAppVersion}-Setup
+SetupIconFile=skatyng.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern

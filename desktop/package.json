@@ -11,7 +11,9 @@
 		"prepare:web": "cd .. && bun run build",
 		"dev": "bun run prepare:web && bunx electrobun dev",
 		"build": "bun run prepare:web && bunx electrobun build",
-		"build:stable": "bun run prepare:web && bunx electrobun build --env=stable"
+		"build:stable": "bun run prepare:web && bunx electrobun build --env=stable",
+		"package:macos": "bash installer/package-macos-dmg.sh",
+		"package:linux": "bash installer/package-linux-appimage.sh"
 	},
 	"dependencies": {
 		"electrobun": "^2.0.8"

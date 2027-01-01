@@ -39,5 +39,5 @@ Every GitHub Release and `CHANGELOG.md` entry MUST follow the clean `stuarty` re
 
 1. Update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `package.json` version.
 2. Push to `release/X.Y.Z` branch and open a Pull Request to `main`.
-3. Verify **all** GitHub Actions checks (`CI Verify`, `Windows Installer`, `Android APK`) are 100% green before merging.
-4. Merge PR, tag `vX.Y.Z`, publish the GitHub Release with clean linked-microcommit changelog notes + downloadable binaries (`.exe`, `.apk`, macOS binary), and verify `.github/workflows/pages.yml` deploys `site/` + `/play/` to `https://alexgalhardo.github.io/skatyng`.
+3. Verify **all** GitHub Actions checks (`CI Verify`, `Windows Installer`, `macOS Disk Image (.dmg)`, `Linux AppImage (.AppImage)`, `Android APK`) are 100% green before merging.
+4. Merge PR, tag `vX.Y.Z`, publish the GitHub Release with clean linked-microcommit changelog notes + downloadable binaries (Windows `.exe`, macOS `.dmg`, Linux `.AppImage`, Android `.apk`), and verify `.github/workflows/pages.yml` deploys `site/` + `/play/` to `https://alexgalhardo.github.io/skatyng`.

@@ -2,6 +2,7 @@
 
 <h1>
   <a href="https://alexgalhardo.github.io/skatyng" target="_blank" rel="noopener noreferrer">
+    <img src="site/public/favicon.svg" alt="Skatyng icon" width="40" height="40" align="absmiddle" />
     SKATYNG
   </a>
 </h1>

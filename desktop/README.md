@@ -17,6 +17,12 @@ cd desktop
 bun run build:stable
 ```
 
+## Release Installers (`.dmg`, `.AppImage`, `.exe`)
+
+- **macOS (`.dmg`):** `cd desktop && bun run package:macos` -> `desktop/build/installer/Skatyng-<version>-macos-<arch>.dmg`
+- **Linux (`.AppImage`):** `cd desktop && bun run package:linux` -> `desktop/build/installer/Skatyng-<version>-linux-<arch>.AppImage`
+- **Windows (`.exe`):** Inno Setup 7.1.1 via `ISCC.exe desktop\installer\skatyng.iss` -> `desktop/build/installer/Skatyng-<version>-Setup.exe`
+
 ## Steamworks Integration
 
 1. Place your Steamworks SDK redistributable (`steam_api64.dll`, `libsteam_api.dylib`, or `libsteam_api.so`) and `steam_appid.txt` inside `desktop/steam/`.

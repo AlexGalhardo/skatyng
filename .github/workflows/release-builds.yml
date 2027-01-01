@@ -1,4 +1,4 @@
-name: Build Desktop (Inno Setup 7.1.1) & Android APK
+name: Build Release Artifacts (Windows EXE, macOS DMG, Linux AppImage, Android APK)
 
 on:
     push:
@@ -61,8 +61,58 @@ jobs:
             - name: Upload Windows Installer Artifact
               uses: actions/upload-artifact@v4
               with:
-                  name: skatyng-0.2.0-windows-setup
+                  name: skatyng-windows-setup
                   path: desktop/build/installer/Skatyng-*-Setup.exe
+
+    macos-dmg:
+        name: macOS Disk Image (.dmg)
+        runs-on: macos-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Setup Bun 1.5.0
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: "1.5.0"
+
+            - name: Build macOS binary and package .dmg
+              run: |
+                  bun install
+                  bun run build
+                  bun run compile
+                  bash desktop/installer/package-macos-dmg.sh
+
+            - name: Upload macOS DMG Artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: skatyng-macos-dmg
+                  path: desktop/build/installer/Skatyng-*-macos-*.dmg
+
+    linux-appimage:
+        name: Linux AppImage (.AppImage)
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Setup Bun 1.5.0
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: "1.5.0"
+
+            - name: Build Linux binary and package .AppImage
+              run: |
+                  bun install
+                  bun run build
+                  bun run compile
+                  bash desktop/installer/package-linux-appimage.sh
+
+            - name: Upload Linux AppImage Artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: skatyng-linux-appimage
+                  path: desktop/build/installer/Skatyng-*-linux-*.AppImage
 
     android-apk:
         name: Android APK (Capacitor)
@@ -105,10 +155,11 @@ jobs:
               run: |
                   chmod +x gradlew
                   ./gradlew assembleDebug --no-daemon
-                  cp app/build/outputs/apk/debug/app-debug.apk ../../Skatyng-0.2.0-android.apk
+                  VERSION=$(bun -e 'console.log(require("../../package.json").version)')
+                  cp app/build/outputs/apk/debug/app-debug.apk "../../Skatyng-${VERSION}-android.apk"
 
             - name: Upload Android APK Artifact
               uses: actions/upload-artifact@v4
               with:
-                  name: skatyng-0.2.0-android-apk
-                  path: Skatyng-0.2.0-android.apk
+                  name: skatyng-android-apk
+                  path: Skatyng-*-android.apk

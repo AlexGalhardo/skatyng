@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+			<stop offset="0%" stop-color="#0b1d3a" />
+			<stop offset="55%" stop-color="#0f294a" />
+			<stop offset="100%" stop-color="#060d1c" />
+		</linearGradient>
+		<linearGradient id="deck" x1="90" y1="150" x2="430" y2="335" gradientUnits="userSpaceOnUse">
+			<stop offset="0%" stop-color="#fde047" />
+			<stop offset="48%" stop-color="#fb923c" />
+			<stop offset="100%" stop-color="#ea580c" />
+		</linearGradient>
+		<linearGradient id="wheel" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0%" stop-color="#7dd3fc" />
+			<stop offset="100%" stop-color="#0284c7" />
+		</linearGradient>
+		<linearGradient id="peak" x1="256" y1="88" x2="256" y2="320" gradientUnits="userSpaceOnUse">
+			<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+			<stop offset="100%" stop-color="#0f294a" stop-opacity="0" />
+		</linearGradient>
+	</defs>
+
+	<!-- Rounded app tile -->
+	<rect width="512" height="512" rx="112" fill="url(#sky)" />
+	<rect x="10" y="10" width="492" height="492" rx="102" stroke="#38bdf8" stroke-opacity="0.24" stroke-width="6" />
+
+	<!-- Subtle Everest peak silhouette -->
+	<path d="M46 368 L186 146 L252 224 L326 110 L466 368 Z" fill="url(#peak)" />
+	<path d="M326 110 L292 162 L318 154 L334 172 L358 160 Z" fill="#e0f2fe" fill-opacity="0.45" />
+
+	<!-- Downhill motion speed lines -->
+	<g stroke="#38bdf8" stroke-linecap="round" opacity="0.65">
+		<line x1="76" y1="126" x2="152" y2="168" stroke-width="10" />
+		<line x1="58" y1="168" x2="112" y2="198" stroke-width="8" opacity="0.7" />
+		<line x1="364" y1="128" x2="432" y2="166" stroke-width="9" opacity="0.55" />
+	</g>
+
+	<!-- Tilted 30-degree downhill skateboard -->
+	<g transform="translate(256 268) rotate(26)">
+		<!-- Soft drop shadow -->
+		<ellipse cx="4" cy="96" rx="158" ry="18" fill="#020617" fill-opacity="0.55" />
+
+		<!-- Left & right metallic trucks -->
+		<g fill="#cbd5e1">
+			<rect x="-112" y="18" width="44" height="14" rx="5" />
+			<path d="M-98 30 L-82 30 L-76 54 L-104 54 Z" fill="#94a3b8" />
+			<rect x="68" y="18" width="44" height="14" rx="5" />
+			<path d="M82 30 L98 30 L104 54 L76 54 Z" fill="#94a3b8" />
+		</g>
+
+		<!-- Skateboard deck with nose & tail kicks -->
+		<path
+			d="M-196 -14 C-174 14 -146 22 -112 22 L112 22 C146 22 174 14 196 -14 C204 -24 194 -38 180 -32 C158 -22 136 -14 108 -14 L-108 -14 C-136 -14 -158 -22 -180 -32 C-194 -38 -204 -24 -196 -14 Z"
+			fill="url(#deck)"
+			stroke="#fff7ed"
+			stroke-opacity="0.65"
+			stroke-width="4"
+		/>
+
+		<!-- Grip tape top edge highlight -->
+		<path
+			d="M-178 -24 C-156 -14 -134 -8 -106 -8 L106 -8 C134 -8 156 -14 178 -24"
+			stroke="#0f172a"
+			stroke-width="10"
+			stroke-linecap="round"
+		/>
+
+		<!-- Deck racing accent stripe -->
+		<rect x="-78" y="1" width="156" height="8" rx="4" fill="#ffffff" fill-opacity="0.38" />
+
+		<!-- Left wheel -->
+		<circle cx="-90" cy="58" r="34" fill="url(#wheel)" stroke="#e0f2fe" stroke-width="5" />
+		<circle cx="-90" cy="58" r="14" fill="#0f172a" />
+		<circle cx="-90" cy="58" r="6" fill="#fbbf24" />
+
+		<!-- Right wheel -->
+		<circle cx="90" cy="58" r="34" fill="url(#wheel)" stroke="#e0f2fe" stroke-width="5" />
+		<circle cx="90" cy="58" r="14" fill="#0f172a" />
+		<circle cx="90" cy="58" r="6" fill="#fbbf24" />
+	</g>
+</svg>
