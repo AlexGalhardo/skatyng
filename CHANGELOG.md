@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) (`Ad
 
 ### Added
 
-- **biomes:** Add 3 new environment biomes (`Amazon Rainforest` with lush green tropical canopy and no mountains, `Pantanal Wetlands` with flooded lakes, lily pads & low marsh plants, and `Sertão Drought` in yellow/orange/red/brown with mandacaru cacti) alongside `Alpine Snow`, switching randomly every 1,000 m per run seed without consecutive repeats ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6))
+- **biomes:** Add 3 new environment biomes (`Amazon Rainforest` with lush green tropical canopy and no mountains, `Pantanal Wetlands` with flooded lakes, lily pads & low marsh plants, and `Sertão Drought` in yellow/orange/red/brown with mandacaru cacti) alongside `Alpine Snow`, switching randomly every 1,000 m per run seed without consecutive repeats ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6), [8057531](https://github.com/AlexGalhardo/skatyng/commit/8057531c4c5326c89d97f4bf545861e991643772))
+- **renderer:** Add biome-themed 3D obstacles (fallen mossy logs, vine arches, Pantanal driftwood & Sertão sandstone slabs replacing alpine vans), wind-swaying trees/plants, drifting sky clouds, and frequent biome-colored flying bird flocks
 - **packaging:** Add native macOS `.dmg` (`hdiutil` UDZO + `Skatyng.app`) and Linux `.AppImage` (`appimagetool`) packagers and GitHub Actions release jobs ([0ba51b3](https://github.com/AlexGalhardo/skatyng/commit/0ba51b3796e36602950a1b01c70ea3e20e47d844))
 - **branding:** Add custom skateboard SVG app icon across site favicon, web app favicon, README hero title, Windows `.ico`, macOS `.icns`, Linux `.AppImage`, and Android launcher mipmaps ([0ba51b3](https://github.com/AlexGalhardo/skatyng/commit/0ba51b3796e36602950a1b01c70ea3e20e47d844))
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { BiomeId } from "../config/biomes.ts";
 import { OBSTACLE_SPECS } from "../config/constants.ts";
 import type { ObstacleEntity, PowerUpKind } from "../simulation/types.ts";
 import {
@@ -56,7 +57,16 @@ function getBoulderGeometries(): [THREE.BufferGeometry, THREE.BufferGeometry] {
 	return [boulderGeoMainCache, boulderGeoSideCache];
 }
 
-export function createObstacleMesh(obstacle: ObstacleEntity): THREE.Group {
+export function createObstacleMesh(
+	obstacle: ObstacleEntity,
+	biomeId: BiomeId = "alpine_summit",
+): THREE.Group {
+	if (biomeId === "amazon_forest" || biomeId === "swamp" || biomeId === "drought") {
+		const themed = createBiomeObstacleMesh(obstacle, biomeId);
+		enableShadows(themed, true, true);
+		return themed;
+	}
+
 	const group = new THREE.Group();
 
 	switch (obstacle.kind) {
@@ -610,6 +620,291 @@ export function createPowerUpMesh(kind: PowerUpKind): THREE.Group {
 			const fin = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.14), whiteMat);
 			fin.position.set(-0.08, -0.2, 0);
 			group.add(cone, fin);
+			break;
+		}
+	}
+
+	return group;
+}
+
+function createBiomeObstacleMesh(
+	obstacle: ObstacleEntity,
+	biomeId: "amazon_forest" | "swamp" | "drought",
+): THREE.Group {
+	const group = new THREE.Group();
+	const wood = getWoodTextures();
+	const rock = getRockTextures();
+
+	const barkMat = createStandardMaterial(
+		biomeId === "drought" ? 0x7c4a21 : biomeId === "swamp" ? 0x4a3b2c : 0x5c3a21,
+		{
+			map: wood.map,
+			bumpMap: wood.bumpMap,
+			bumpScale: 0.08,
+			roughness: biomeId === "swamp" ? 0.62 : 0.9,
+		},
+	);
+	const mossMat = createStandardMaterial(
+		biomeId === "drought" ? 0xd97706 : biomeId === "swamp" ? 0x65a30d : 0x22c55e,
+		{
+			roughness: 0.82,
+			flatShading: true,
+		},
+	);
+	const darkLeafMat = createStandardMaterial(
+		biomeId === "drought" ? 0x92400e : biomeId === "swamp" ? 0x2d6a4f : 0x15803d,
+		{
+			roughness: 0.85,
+			flatShading: true,
+		},
+	);
+	const rockPrimaryMat = createStandardMaterial(
+		biomeId === "drought" ? 0xb45309 : biomeId === "swamp" ? 0x4b5548 : 0x475569,
+		{
+			map: rock.map,
+			bumpMap: rock.bumpMap,
+			bumpScale: 0.16,
+			roughness: 0.9,
+			flatShading: true,
+		},
+	);
+	const rockAccentMat = createStandardMaterial(
+		biomeId === "drought" ? 0x9a3412 : biomeId === "swamp" ? 0x364135 : 0x334155,
+		{
+			map: rock.map,
+			bumpMap: rock.bumpMap,
+			bumpScale: 0.14,
+			roughness: 0.92,
+			flatShading: true,
+		},
+	);
+
+	switch (obstacle.kind) {
+		case "barrier_low": {
+			const spec = OBSTACLE_SPECS.barrier_low;
+			group.add(createContactShadow(spec.width * 1.05, 1.2, 0.3));
+
+			// Fallen tree trunk lying across the lane (dry caatinga log in Sertão, mossy log in Amazon/Pantanal)
+			const logGeo = new THREE.CylinderGeometry(0.42, 0.48, spec.width * 1.02, 12);
+			logGeo.rotateZ(Math.PI / 2);
+			const log = new THREE.Mesh(logGeo, barkMat);
+			log.position.set(0, 0.52, 0);
+			group.add(log);
+
+			for (const xPos of [-spec.width * 0.38, spec.width * 0.38]) {
+				const prop = new THREE.Mesh(
+					new THREE.DodecahedronGeometry(0.32, 0),
+					biomeId === "drought" ? rockPrimaryMat : darkLeafMat,
+				);
+				prop.position.set(xPos, 0.28, 0.16);
+				group.add(prop);
+			}
+
+			const topRidge = new THREE.Mesh(
+				new THREE.BoxGeometry(spec.width * 0.86, 0.16, 0.38),
+				mossMat,
+			);
+			topRidge.position.set(0, 0.98, 0);
+			group.add(topRidge);
+			break;
+		}
+
+		case "overhead_sign": {
+			const spec = OBSTACLE_SPECS.overhead_sign;
+			const postOffset = spec.width / 2 - 0.14;
+			const pillarMat = biomeId === "drought" ? rockPrimaryMat : barkMat;
+
+			for (const xPos of [-postOffset, postOffset]) {
+				const pillar = new THREE.Mesh(
+					new THREE.CylinderGeometry(0.2, 0.26, 3.2, 10),
+					pillarMat,
+				);
+				pillar.position.set(xPos, 1.6, 0);
+				group.add(pillar);
+			}
+
+			if (biomeId === "drought") {
+				const lintel = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width + 0.3, 1.05, 0.85),
+					rockAccentMat,
+				);
+				lintel.position.set(0, 2.1, 0);
+				group.add(lintel);
+
+				const topSlab = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width + 0.5, 0.42, 0.95),
+					mossMat,
+				);
+				topSlab.position.set(0, 2.75, 0);
+				group.add(topSlab);
+			} else {
+				const branchGeo = new THREE.CylinderGeometry(0.32, 0.36, spec.width + 0.5, 10);
+				branchGeo.rotateZ(Math.PI / 2);
+				const branch = new THREE.Mesh(branchGeo, barkMat);
+				branch.position.set(0, 2.38, 0);
+				group.add(branch);
+
+				const canopy = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width + 0.35, 0.65, 0.9),
+					darkLeafMat,
+				);
+				canopy.position.set(0, 2.78, 0);
+				group.add(canopy);
+
+				for (let i = -3; i <= 3; i += 1) {
+					const vineLen = 0.52 + ((Math.abs(i) * 19) % 4) * 0.08;
+					const vine = new THREE.Mesh(
+						new THREE.BoxGeometry(0.14, vineLen, 0.14),
+						i % 2 === 0 ? mossMat : darkLeafMat,
+					);
+					vine.position.set(i * 0.42, 2.02 - vineLen / 2, 0.18);
+					group.add(vine);
+				}
+			}
+			break;
+		}
+
+		case "van": {
+			// Rideable long obstacle replacing the alpine van/bus!
+			const spec = OBSTACLE_SPECS.van;
+			group.add(createContactShadow(spec.width * 1.1, spec.length * 1.02, 0.34));
+
+			if (biomeId === "drought") {
+				const baseRock = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width, 1.55, spec.length),
+					rockAccentMat,
+				);
+				baseRock.position.set(0, 0.78, 0);
+				group.add(baseRock);
+
+				const midLayer = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width - 0.16, 0.68, spec.length - 0.25),
+					rockPrimaryMat,
+				);
+				midLayer.position.set(0, 1.88, 0);
+				group.add(midLayer);
+
+				const rideDeck = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width - 0.3, 0.16, spec.length - 0.45),
+					mossMat,
+				);
+				rideDeck.position.set(0, spec.height - 0.04, 0);
+				group.add(rideDeck);
+
+				for (const zOff of [-2.1, 0, 2.1]) {
+					const chunk = new THREE.Mesh(
+						new THREE.DodecahedronGeometry(0.65, 0),
+						rockPrimaryMat,
+					);
+					chunk.position.set((zOff === 0 ? 1 : -1) * (spec.width / 2 - 0.1), 0.65, zOff);
+					group.add(chunk);
+				}
+			} else {
+				const trunkGeo = new THREE.CylinderGeometry(
+					spec.width * 0.46,
+					spec.width * 0.5,
+					spec.length,
+					14,
+				);
+				trunkGeo.rotateX(Math.PI / 2);
+				const mainTrunk = new THREE.Mesh(trunkGeo, barkMat);
+				mainTrunk.position.set(0, 1.15, 0);
+				group.add(mainTrunk);
+
+				const rideDeck = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width - 0.32, 0.22, spec.length - 0.35),
+					mossMat,
+				);
+				rideDeck.position.set(0, spec.height - 0.08, 0);
+				group.add(rideDeck);
+
+				for (const zOff of [-2.4, 0.2, 2.4]) {
+					for (const side of [-1, 1] as const) {
+						const tuft = new THREE.Mesh(
+							new THREE.DodecahedronGeometry(0.55, 0),
+							side > 0 ? darkLeafMat : mossMat,
+						);
+						tuft.scale.set(1.1, 0.75, 1.2);
+						tuft.position.set(side * (spec.width * 0.46), 0.52, zOff);
+						group.add(tuft);
+					}
+				}
+			}
+			break;
+		}
+
+		case "ramp": {
+			const spec = OBSTACLE_SPECS.ramp;
+			const wedgeMat = biomeId === "drought" ? rockPrimaryMat : barkMat;
+			const accentHex =
+				biomeId === "drought" ? 0xfacc15 : biomeId === "swamp" ? 0xa3e635 : 0x4ade80;
+			const chevronMat = createStandardMaterial(accentHex, {
+				emissive: accentHex,
+				emissiveIntensity: 0.95,
+				roughness: 0.25,
+			});
+
+			const wedge = new THREE.Mesh(getRampGeometry(), wedgeMat);
+			group.add(wedge);
+
+			const runLen = spec.length - 0.45;
+			const slopeLen = Math.hypot(runLen, spec.height);
+			const slopeAngle = Math.atan2(spec.height, runLen);
+			const slopeCenterZ = 0.225;
+
+			for (const xSide of [-spec.width / 2 - 0.04, spec.width / 2 + 0.04]) {
+				const sideRail = new THREE.Mesh(
+					new THREE.BoxGeometry(0.14, 0.2, slopeLen),
+					chevronMat,
+				);
+				sideRail.position.set(xSide, spec.height / 2 + 0.08, slopeCenterZ);
+				sideRail.rotation.x = slopeAngle;
+				group.add(sideRail);
+			}
+
+			for (const t of [0.22, 0.5, 0.78]) {
+				const yPos = 0.06 + (spec.height - 0.06) * t + 0.04;
+				const zPos = spec.length / 2 - runLen * t;
+				const leftArm = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width * 0.34, 0.05, 0.22),
+					chevronMat,
+				);
+				leftArm.position.set(-spec.width * 0.14, yPos, zPos);
+				leftArm.rotation.x = slopeAngle;
+				leftArm.rotation.y = 0.42;
+				group.add(leftArm);
+
+				const rightArm = new THREE.Mesh(
+					new THREE.BoxGeometry(spec.width * 0.34, 0.05, 0.22),
+					chevronMat,
+				);
+				rightArm.position.set(spec.width * 0.14, yPos, zPos);
+				rightArm.rotation.x = slopeAngle;
+				rightArm.rotation.y = -0.42;
+				group.add(rightArm);
+			}
+			break;
+		}
+
+		case "boulder": {
+			const spec = OBSTACLE_SPECS.boulder;
+			group.add(createContactShadow(spec.width * 1.12, spec.length * 1.12, 0.32));
+			const [mainGeo, sideGeo] = getBoulderGeometries();
+
+			const main = new THREE.Mesh(mainGeo, rockPrimaryMat);
+			main.scale.set(1.06, 0.94, 0.96);
+			main.position.set(0, 1.05, 0);
+			group.add(main);
+
+			const side = new THREE.Mesh(sideGeo, rockAccentMat);
+			side.scale.set(1.05, 0.85, 1.0);
+			side.position.set(0.75, 0.62, 0.44);
+			group.add(side);
+
+			const crest = new THREE.Mesh(sideGeo, mossMat);
+			crest.scale.set(1.18, 0.42, 1.08);
+			crest.position.set(-0.08, 1.9, -0.05);
+			group.add(crest);
 			break;
 		}
 	}
