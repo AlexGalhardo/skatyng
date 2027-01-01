@@ -17,7 +17,7 @@ export const PHYSICS_CONFIG = {
 	maxFrameDeltaSeconds: 0.05,
 	baseSpeed: 16,
 	maxSpeed: 64,
-	speedRampDistance: 4200,
+	speedRampDistance: 5600,
 	turboSpeedMultiplier: 1.42,
 	speedToKmhFactor: 2.0,
 
@@ -131,31 +131,31 @@ export const DIFFICULTY_MILESTONES: readonly DifficultyMilestone[] = [
 	},
 	{
 		tier: 1,
-		minDistanceMeters: 350,
+		minDistanceMeters: 475,
 		label: "Foothill Carve",
-		targetSpeedMin: 22,
-		chunkBreathingGap: 16,
+		targetSpeedMin: 21,
+		chunkBreathingGap: 18,
 	},
 	{
 		tier: 2,
-		minDistanceMeters: 1000,
-		label: "1 KM Switchbacks",
-		targetSpeedMin: 30,
-		chunkBreathingGap: 11.5,
+		minDistanceMeters: 1350,
+		label: "1.35 KM Switchbacks",
+		targetSpeedMin: 28,
+		chunkBreathingGap: 13,
 	},
 	{
 		tier: 3,
-		minDistanceMeters: 2000,
-		label: "2 KM Steep Drop",
-		targetSpeedMin: 40,
-		chunkBreathingGap: 8,
+		minDistanceMeters: 2700,
+		label: "2.7 KM Steep Drop",
+		targetSpeedMin: 38,
+		chunkBreathingGap: 9.5,
 	},
 	{
 		tier: 4,
-		minDistanceMeters: 3500,
-		label: "3.5 KM Terminal Velocity",
-		targetSpeedMin: 52,
-		chunkBreathingGap: 5.5,
+		minDistanceMeters: 4700,
+		label: "4.7 KM Terminal Velocity",
+		targetSpeedMin: 50,
+		chunkBreathingGap: 6.5,
 	},
 ] as const;
 
@@ -164,16 +164,16 @@ export function laneToX(lane: LaneIndex): number {
 }
 
 /**
- * Smooth, gradual downhill speed curve:
+ * Smooth, gradual downhill speed curve (25% gentler ramp in v0.3.0):
  * - Starts gently at 16 m/s (32 km/h) so players have ample reaction time in the first km.
  * - Accelerates progressively across km milestones toward 64 m/s (128 km/h) max speed.
  */
 export function computeTargetSpeed(distanceMeters: number): number {
 	const d = Math.max(0, distanceMeters);
 	const t = d / PHYSICS_CONFIG.speedRampDistance;
-	// Gentle S-curve start (slow ramp in first 400m) transitioning into exponential approach to maxSpeed
+	// Gentle S-curve start (slow ramp in first ~550m) transitioning into exponential approach to maxSpeed
 	const earlyBlend = 1 - Math.exp(-t * 1.45);
-	const gentleStartFactor = Math.min(1, 0.55 + (d / 1200) * 0.45);
+	const gentleStartFactor = Math.min(1, 0.55 + (d / 1600) * 0.45);
 	const eased = earlyBlend * gentleStartFactor + (1 - gentleStartFactor) * Math.min(1, t * 0.9);
 	return (
 		PHYSICS_CONFIG.baseSpeed +
@@ -198,12 +198,12 @@ export function getDifficultyMilestone(distanceMeters: number): DifficultyMilest
 }
 
 /**
- * Smoothly tightens breathing space between obstacle chunks as distance increases:
- * 24m at 0m -> ~15m at 500m -> ~11m at 1km -> ~7.5m at 2km -> 4.5m at 4km+.
+ * Smoothly tightens breathing space between obstacle chunks as distance increases (25% gentler):
+ * 24m at 0m -> ~17.5m at 1km -> ~12.5m at 2km -> 5.5m at 5.35km+.
  */
 export function computeChunkBreathingGap(distanceMeters: number): number {
 	const d = Math.max(0, distanceMeters);
-	const norm = Math.min(1, d / 4000);
+	const norm = Math.min(1, d / 5350);
 	const eased = 1 - (1 - norm) * (1 - norm);
-	return Number((24 - (24 - 4.5) * eased).toFixed(2));
+	return Number((24 - (24 - 5.5) * eased).toFixed(2));
 }

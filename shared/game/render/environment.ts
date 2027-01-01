@@ -647,7 +647,7 @@ export class MountainEnvironment {
 			cloud.position.x += Math.sin(elapsed * 0.22 + i) * 0.018;
 		}
 
-		const { current, next, blend } = getBiomeBlend(playerZ);
+		const { current, next, blend } = getBiomeBlend(playerZ, runSeed);
 		// Subtle biome tint on textured asphalt + wet glossy reflection sheen during rain
 		this.lerpColor(this.scratchColorA, current.roadHex, next.roadHex, blend);
 		this.roadMat.color.setHex(0xd8dfe8).lerp(this.scratchColorA, 0.28);

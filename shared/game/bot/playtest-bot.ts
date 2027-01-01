@@ -947,6 +947,9 @@ export function runPlaytestBatch(options: PlaytestBatchOptions): PlaytestBatchRe
 	const crashCauses: Record<string, number> = {};
 	const biomesReached: Record<BiomeId, number> = {
 		alpine_summit: 0,
+		blue_forest: 0,
+		swamp: 0,
+		drought: 0,
 		pine_ridge: 0,
 		sunset_canyon: 0,
 		twilight_valley: 0,
