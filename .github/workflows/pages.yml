@@ -5,6 +5,8 @@ on:
         branches: [main]
         paths:
             - "site/**"
+            - "shared/**"
+            - "web/**"
             - ".github/workflows/pages.yml"
     workflow_dispatch:
 
@@ -29,11 +31,19 @@ jobs:
               with:
                   bun-version: "1.5.0"
 
+            - name: Install root dependencies & build playable web game
+              run: |
+                  bun install
+                  bun run build
+                  rm -rf site/public/play
+                  mkdir -p site/public/play
+                  cp -r dist/* site/public/play/
+
             - name: Install site dependencies & build Astro
               working-directory: site
               run: |
                   bun install
-                  bun run build
+                  bunx astro build
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v3

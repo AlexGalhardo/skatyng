@@ -8,8 +8,9 @@
 		"bun": ">=1.5.0"
 	},
 	"scripts": {
-		"dev": "astro dev",
-		"build": "astro build",
+		"prepare:play": "cd .. && bun run build && rm -rf site/public/play && mkdir -p site/public/play && cp -r dist/* site/public/play/",
+		"dev": "bun run prepare:play && astro dev",
+		"build": "bun run prepare:play && astro build",
 		"preview": "astro preview"
 	},
 	"dependencies": {
