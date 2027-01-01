@@ -1,20 +1,26 @@
 {
 	"name": "skatyng",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Colorful stylized 3D downhill skateboarding endless runner built with Three.js, TypeScript 7.1, Tailwind CSS v4, and Bun 1.5.",
 	"private": true,
 	"type": "module",
+	"packageManager": "bun@1.5.0",
+	"engines": {
+		"bun": ">=1.5.0"
+	},
 	"scripts": {
-		"dev": "bun --hot src/server.ts",
-		"start": "bun src/server.ts",
+		"dev": "bun --hot web/server.ts",
+		"start": "bun web/server.ts",
 		"build": "bun run scripts/build.ts",
+		"compile": "bun run scripts/compile.ts",
 		"preview": "bun run scripts/preview.ts",
 		"test": "bun test",
 		"check": "bun check --no-script",
-		"lint": "bun lint --no-script src tests scripts",
-		"lint:fix": "bun lint --no-script --fix src tests scripts",
+		"lint": "bun lint --no-script shared web tests scripts",
+		"lint:fix": "bun lint --no-script --fix shared web tests scripts",
 		"fmt": "bun fmt --no-script",
 		"fmt:check": "bun fmt --no-script --check",
+		"bot:benchmark": "bun run scripts/run-bot-benchmarks.ts",
 		"verify": "bun run fmt:check && bun run lint && bun run check && bun test && bun run build"
 	},
 	"repository": {

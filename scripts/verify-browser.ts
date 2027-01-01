@@ -3,6 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CHROME_PATHS = [
+	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+	"/Applications/Chromium.app/Contents/MacOS/Chromium",
+	"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+	"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 	"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 	"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
 ];
@@ -151,26 +155,30 @@ async function main(): Promise<void> {
 	const userDataDir = join(tmpdir(), `skatyng-chrome-${Date.now()}`);
 	const debugPort = 9229;
 
-	const proc = Bun.spawn(
-		[
-			chromeBin,
-			"--headless=new",
-			"--remote-debugging-address=127.0.0.1",
-			`--remote-debugging-port=${debugPort}`,
-			"--remote-allow-origins=*",
-			`--user-data-dir=${userDataDir}`,
-			"--window-size=1280,720",
-			"--no-first-run",
-			"--no-default-browser-check",
-			"--disable-gpu-sandbox",
-			"--enable-webgl",
-			"--use-gl=angle",
-			"--use-angle=swiftshader",
-			"--enable-unsafe-swiftshader",
-			"about:blank",
-		],
-		{ stdout: "ignore", stderr: "pipe" },
-	);
+	const isMac = process.platform === "darwin";
+	const chromeArgs = [
+		chromeBin,
+		"--headless=new",
+		"--remote-debugging-address=127.0.0.1",
+		`--remote-debugging-port=${debugPort}`,
+		"--remote-allow-origins=*",
+		`--user-data-dir=${userDataDir}`,
+		"--window-size=1280,720",
+		"--no-first-run",
+		"--no-default-browser-check",
+		"--enable-webgl",
+		...(isMac
+			? ["--ignore-gpu-blocklist"]
+			: [
+					"--disable-gpu-sandbox",
+					"--use-gl=angle",
+					"--use-angle=swiftshader",
+					"--enable-unsafe-swiftshader",
+				]),
+		"about:blank",
+	];
+
+	const proc = Bun.spawn(chromeArgs, { stdout: "ignore", stderr: "pipe" });
 
 	let stderrLog = "";
 	void (async () => {

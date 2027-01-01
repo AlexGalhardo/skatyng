@@ -1,72 +1,132 @@
-# Skatyng
+<div align="center">
 
-A colorful stylized 3D downhill skateboarding endless runner inspired by _Subway Surfers_, built with **Three.js**, **TypeScript 7.1**, **Tailwind CSS v4**, and **Bun 1.5**.
+<h1>
+  <a href="https://alexgalhardo.github.io/skatyng" target="_blank" rel="noopener noreferrer">
+    SKATYNG
+  </a>
+</h1>
 
-Carve down a vibrant alpine highway across 3 lanes, pop ollies over roadblocks, tuck under ski-lift gantries, launch onto camper van roofs, collect coins and perks, and chase your farthest downhill distance with persistent run history.
+<a href="https://github.com/AlexGalhardo/skatyng/releases"><img src="https://img.shields.io/github/v/release/AlexGalhardo/skatyng?include_prereleases&label=version" alt="Version"></a>
+<a href="package.json"><img src="https://img.shields.io/badge/bun-1.5+-f9f1e1?logo=bun&logoColor=14151a" alt="Bun 1.5+"></a>
+<a href="package.json"><img src="https://img.shields.io/badge/three.js-r188-000000?logo=threedotjs&logoColor=white" alt="Three.js r188"></a>
+<a href="package.json"><img src="https://img.shields.io/badge/typescript-7.1-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.1"></a>
+<a href="LICENSE.md"><img src="https://img.shields.io/github/license/AlexGalhardo/skatyng" alt="MIT License"></a>
+
+### 3D Alpine Downhill Skateboard Runner — Drop 8,849 m Down Mount Everest
+
+Free and open source for **Web, Desktop + Steam (macOS, Windows, Linux via Electrobun), and Android Mobile (Capacitor)**.
+
+**[Website](https://alexgalhardo.github.io/skatyng)**<br/>
+**[Releases](https://github.com/AlexGalhardo/skatyng/releases)**<br/>
+**[Changelog](CHANGELOG.md)**<br/>
+**[Game Design Document](docs/gdd.md)**
+
+<br/>
+
+https://alexgalhardo.github.io/skatyng/media/expert-bot-gameplay.mp4
+
+<p align="center">
+  <a href="https://alexgalhardo.github.io/skatyng">
+    <img src="site/public/media/gameplay-poster.png" alt="Skatyng — 60-second Expert AI Bot downhill gameplay on Mount Everest (30-degree slope, winding curves, procedural PBR 3D)" width="100%">
+  </a>
+  <br/>
+  <sub>Watch the 1-minute live Expert AI Bot showcase video in <a href="site/public/media/expert-bot-gameplay.mp4"><code>site/public/media/expert-bot-gameplay.mp4</code></a> or on <a href="https://alexgalhardo.github.io/skatyng">alexgalhardo.github.io/skatyng</a>.</sub>
+</p>
+
+</div>
 
 ---
 
-## Features
+## Highlights
 
-- **3-Lane Downhill Arcade Action:** Crisp lane carving, input-buffered ollies, aerodynamic downhill tucks, air fast-fall slams, and ramp-to-roof traversal.
-- **Colorful Stylized 3D World:** Procedural cel-shaded Three.js visuals (`MeshToonMaterial` + 3-band toon ramps) transitioning dynamically through 4 mountain biomes (_Alpine Summit → Pine Ridge → Sunset Canyon → Twilight Valley_).
-- **Guaranteed-Solvable Procedural Chunks:** Modular obstacle & coin patterns validated across 1,000+ deterministic seeds.
-- **5 Downhill Perks + Rechargeable Board Shield:** Coin Magnet, 2x Score Multiplier, Air Springs, Crash Shield, and Turbo Glide sky-boost.
-- **Infinite Procedural Mountain Track & Scenery:** Both obstacle/coin chunks and surrounding alpine terrain (cliffs, pine groves, timber cabins, slalom flags, rock clusters) regenerate deterministically and infinitely from the run seed until wipeout.
-- **Keyboard, Gamepad (PS4 / DualSense / Xbox) & Touch Controls:** Full W3C Gamepad API support with analog-stick deadzone hysteresis and dual-rumble haptic feedback alongside keyboard and touch swipe controls.
-- **Placeholder Synthetic Audio (Muted by Default):** Built-in rudimentary Web Audio synthesized SFX and procedural arcade songs (opt-in via Settings), ready for future **ElevenLabs** studio audio integration.
-- **Persistent Run History & Career Stats:** Tracks personal best distance, top speed, score, coins, near-misses, biome reached, and your last 50 runs locally.
+- **30° Winding Mountain Descent (8,849 m Everest Goal):** Carve down a steep 30-degree wide 3-lane alpine highway that curves smoothly around mountain switchbacks across 4 transitioning biomes (_Alpine Summit_, _Pine Ridge_, _Sunset Canyon_, _Twilight Valley_).
+- **Procedural PBR 3D Graphics (Three.js r188):** Procedural weathered asphalt, alpine snow, striated granite cliffs, cedar planks, clearcoat mountain vans, PMREM sky IBL reflections, ACES Filmic tone mapping, and real-time `PCFSoftShadowMap` shadows.
+- **Dynamic Weather & Wildlife:** Randomized 15–30 second weather cycles — _Sunny_, _Cloudy_ (sun appearing and fading behind clouds), _Snowfall_, and _Alpine Rain_ (wet glossy tarmac) — plus flying 3D alpine bird flocks.
+- **Gradual Difficulty Ramp & Roguelite Upgrades:** Welcoming 32 km/h warmup scaling smoothly across km milestones to 128 km/h, paired with 5 permanent coin-funded upgrades (_Magnet Coils_, _Score Booster_, _Titanium Shield_, _Aero Springs_, _Turbo Thrusters_) and 5 in-run perks.
+- **Everest-Grade Expert AI Bot (`See Bot Playing`):** Watch the dynamic-programming Expert AI bot skate live in your browser (Settings -> _See Bot Playing_) or run thousands of headless benchmark simulations (`bun run bot:benchmark`).
+- **Full Controls:** Keyboard (`WASD` / Arrows / `Space` / `E` / `P`), W3C Standard Gamepad (PS4, PS5 DualSense, Xbox, Switch Pro + dual-rumble), and Touch Swipes.
 
 ---
 
-## Controls
+## Architecture (Multi-Platform Monorepo)
 
-| Action                                    | Keyboard                | Gamepad (PS4 / DualSense / Xbox)                  | Touch                         |
-| ----------------------------------------- | ----------------------- | ------------------------------------------------- | ----------------------------- |
-| Switch Lane Left / Right                  | `A` / `D` or `←` / `→`  | D-Pad or Left Stick                               | Swipe Left / Right            |
-| Jump (Ollie)                              | `W` / `↑` / `Space`     | `✕` / `A` / D-Pad Up                              | Swipe Up                      |
-| Duck (Tuck) / Air Fast-Fall               | `S` / `↓`               | `○` / `B` / D-Pad Down                            | Swipe Down                    |
-| Activate Board Shield (when 100% charged) | `E` / `Shift`           | `□` / `△` / `X` / `Y` / `L1` / `R1` / `LB` / `RB` | Tap Shield Badge / Double-Tap |
-| Pause / Resume                            | `P` / `Esc`             | Options / Start                                   | Pause Button                  |
-| Instant Restart (after wipeout)           | `Space` / `Enter` / `R` | `✕` / `A` / Options / Start                       | Play Again Button             |
+```text
+skatyng/
+├── shared/     # Shared 3D renderer, deterministic simulation, AI bot, audio, input, UI, storage
+├── web/        # Bun 1.5 web server, browser entry point, and standalone `bun compile` target
+├── desktop/    # Native Desktop + Steam build (Electrobun CEF + Bun FFI Steamworks bridge)
+├── mobile/     # Native Android build (Capacitor + Haptics + Immersive StatusBar)
+├── site/       # GitHub Pages landing site (Astro 7.5.4 -> alexgalhardo.github.io/skatyng)
+├── tests/      # Deterministic unit, solvability, storage, gamepad, and AI bot tests
+└── docs/       # GDD, architecture, desktop/mobile build studies, and 6,200-run bot benchmarks
+```
 
 ---
 
 ## Quick Start
 
-Requires **Bun 1.5+**.
+### Requirements
+
+- **Bun >= 1.5.0** (`bun upgrade`)
+
+### Run Web Dev Server
 
 ```bash
 bun install
 bun run dev
+# Open http://localhost:3000/
 ```
 
-Open `http://localhost:3000` in Chromium (Chrome, Edge, Brave, Arc).
+### Build Production Bundle & Native Standalone Binary
+
+```bash
+bun run verify     # fmt:check + lint + check + test + build
+bun run compile    # Creates standalone native binary at dist/skatyng
+./dist/skatyng     # Launches embedded game server and opens browser
+```
+
+### Desktop + Steam (Electrobun)
+
+```bash
+cd desktop
+bun install
+bun run dev        # Launches native Electrobun CEF window
+```
+
+### Mobile Android (Capacitor)
+
+```bash
+cd mobile
+bun install
+bun run android:add
+bun run sync
+bun run android:open
+```
+
+### Landing Site (Astro 7.5.4)
+
+```bash
+cd site
+bun install
+bun run dev
+```
 
 ---
 
-## Scripts
-
-| Command           | Description                                                       |
-| ----------------- | ----------------------------------------------------------------- |
-| `bun run dev`     | Start hot-reloading Bun 1.5 dev server with Tailwind CSS v4       |
-| `bun run build`   | Build production static bundle into `dist/`                       |
-| `bun run preview` | Serve the production `dist/` bundle locally                       |
-| `bun test`        | Run deterministic simulation, solvability, and storage unit tests |
-| `bun run check`   | Native Bun 1.5 TypeScript 7.1 type check                          |
-| `bun run lint`    | Native Bun 1.5 linter                                             |
-| `bun run fmt`     | Native Bun 1.5 code formatter (1 tab = 4 spaces)                  |
-| `bun run verify`  | Run `fmt:check`, `lint`, `check`, `test`, and `build`             |
-
----
-
-## Documentation
+## Documentation & Benchmarks
 
 - [Game Design Document](docs/gdd.md)
-- [Technical Architecture](docs/architecture.md)
-- [Art Direction & Visual Bible](docs/art-direction.md)
-- [Brainstorming & Design Decisions](docs/brainstorming.md)
-- [Web Research Report](docs/web-research.md)
-- [Development Roadmap](ROADMAP.md)
-- [Current Status](STATUS.md)
-- [Changelog](CHANGELOG.md)
+- [Architecture Overview](docs/architecture.md)
+- [Automated Bot Benchmarks (6,200 Runs)](docs/bot-benchmarks.md)
+- [Desktop + Steam Port Study (Electrobun vs Electron)](docs/desktop-build.md)
+- [Mobile Android Port Study (Capacitor)](docs/mobile-build.md)
+
+---
+
+## Contributing & Community
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before submitting a pull request.
+
+## License
+
+Released under the [MIT License](LICENSE.md).
