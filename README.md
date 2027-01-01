@@ -23,15 +23,15 @@ Free and open source for **Web, Desktop + Steam (macOS, Windows, Linux via Elect
 
 <br/>
 
-https://alexgalhardo.github.io/skatyng/media/expert-bot-gameplay.mp4
-
 <p align="center">
-  <a href="https://alexgalhardo.github.io/skatyng">
-    <img src="site/public/media/gameplay-poster.png" alt="Skatyng — 60-second Expert AI Bot downhill gameplay on Mount Everest (30-degree slope, winding curves, procedural PBR 3D)" width="100%">
-  </a>
-  <br/>
-  <sub>Watch the 1-minute live Expert AI Bot showcase video in <a href="site/public/media/expert-bot-gameplay.mp4"><code>site/public/media/expert-bot-gameplay.mp4</code></a> or on <a href="https://alexgalhardo.github.io/skatyng">alexgalhardo.github.io/skatyng</a>.</sub>
+  <img src="site/public/media/expert-bot-gameplay.gif" alt="Skatyng — Live Expert AI Bot downhill gameplay on Mount Everest (30-degree slope, winding mountain curves, procedural PBR 3D)" width="100%">
 </p>
+
+<details>
+  <summary>Full 60-second HD gameplay recording (MP4, 30 fps)</summary>
+  <br/>
+  <video src="site/public/media/expert-bot-gameplay.mp4" controls autoplay loop muted playsinline width="100%"></video>
+</details>
 
 </div>
 
