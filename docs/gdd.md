@@ -1,140 +1,151 @@
 # Skatyng — Game Design Document (GDD)
 
-> **Version:** 0.1.0  
-> **Genre:** Colorful Stylized 3D Downhill Skateboarding Endless Runner  
-> **Inspiration:** Subway Surfers (3-lane arcade precision, modular patterns, juicy feedback, high-contrast stylized visuals)  
-> **Target Platforms:** Desktop & Mobile Chromium-based Browsers (60+ FPS)  
-> **Tech Stack:** Three.js (`0.188`), TypeScript `7.1`, Tailwind CSS `v4`, Custom CSS, Web Audio API, Bun `1.5`
+> **Version:** 0.2.0  
+> **Genre:** Realistic Procedural PBR 3D Alpine Downhill Skateboarding Endless Runner  
+> **Inspiration:** Subway Surfers (3-lane arcade precision, modular solvable patterns, juicy feedback) meets steep alpine downhill freeride  
+> **Target Platforms:** Web (Bun 1.5), Desktop + Steam (macOS, Windows 10/11 via Inno Setup 7.1.1, Linux via Electrobun CEF), Android Mobile (Capacitor `.apk`/`.aab`)  
+> **Tech Stack:** Three.js (`r188`), TypeScript `7.1`, Tailwind CSS `v4`, Web Audio API, Bun `1.5+`, Electrobun, Capacitor, Astro `7.5.4`
 
 ---
 
 ## 1. High Concept
 
-**Skatyng** drops you at the crest of a vibrant alpine peak on a street skateboard. Carve downhill across a 3-lane mountain highway, popping ollies over road barriers, tucking beneath ski-lift gantries, launching up ramps onto camper van roofs, grabbing golden coins and power-ups, and dodging rockfalls as speed steadily climbs. Every run descends through shifting mountain biomes while recording your distance, score, and personal milestones in a persistent run history.
+**Skatyng** drops you at the summit of **Mount Everest (8,849 m)** on a downhill street skateboard. Carve down a steep **30-degree**, wide **13.6 m** 3-lane alpine highway that winds around sweeping mountain switchbacks. Pop ollies over reflective hazard barriers, tuck beneath timber ski-lift gantries, launch up neon-trimmed ramps onto clearcoat mountain camper vans, bank coins to purchase permanent **roguelite upgrades**, survive dynamic alpine weather cycles (sun, clouds, snow, rain + flying birds), and push all the way down the 8,849 m Everest descent.
 
 ### Design Pillars
 
-1. **Instant Flow, High Skill Ceiling:** 5 seconds to learn (`Left`, `Right`, `Jump`, `Duck`, `Shield`); endless depth through air fast-falls, roof chains, near-miss weaves, and high-speed pattern reading.
-2. **Fair, Readable Chaos:** Every obstacle has a bold silhouette and unmistakable color code. Every procedurally generated chunk is mathematically guaranteed to be solvable.
-3. **Tactile Downhill Juice:** Dynamic speed FOV, carving camera bank, squash-and-stretch ollies, asphalt sparks, ascending musical coin chimes, and punchy shield shockwaves.
-4. **Zero-Friction Replayability:** Crash to fresh run in a single keypress (`Space` / `Enter`) with immediate distance comparison and persistent career history.
+1. **Welcoming Start, Extreme Late-Game Ceiling:** Begins at a readable **32 km/h** with generous **24 m** chunk spacing and gentle intro patterns, ramping smoothly across km milestones up to **128 km/h** terminal velocity with tight **4.5 m** gaps.
+2. **Fair, Readable Chaos:** High-contrast PBR silhouettes, unmistakable neon-lime launch ramps flush-fitted onto van roofs, and 100% mathematically solvable procedural chunks (verified across 1,000+ seeds).
+3. **Tactile Downhill Juice:** Authentic `-30°` slope camera, winding mountain S-curves, dynamic speed FOV, carving camera bank, squash-and-stretch ollies, real-time `PCFSoftShadowMap` shadows, PMREM sky IBL reflections, dual-rumble gamepad haptics, and shield shockwaves.
+4. **Roguelite Progression & Zero-Friction Replayability:** Coins earned every run bank permanently into `coinBank` to upgrade 5 core board/gear systems (Lv 0 → Lv 5), with instant `Space` / `Enter` restarts and persistent 50-run career history.
 
 ---
 
 ## 2. Core Gameplay Loop
 
 ```text
-Main Menu (Live 3D Mountain Preview)
-   │  [Play / Space]
+Main Menu (Live 30° 3D Mountain Vista • Version Badge • Fullscreen • GitHub • Upgrades • History • Settings)
+   │  [Skate Downhill / Space / Gamepad Cross·A]
    ▼
-Active Downhill Run
-   ├── Carve 3 lanes (-1, 0, +1)
-   ├── Jump (Ollie) / Duck (Aero Tuck) / Air Fast-Fall
-   ├── Ride Ramps & Elevated Van Roofs
-   ├── Collect Coins (charges Board Shield + score) & Power-Ups
-   ├── Trigger Near-Miss Combos & Pass Distance Milestones / Personal Best
-   ├── Descend Biomes (Alpine Summit → Pine Forest → Sunset Canyon → Twilight Valley)
+Active Everest Downhill Run (8,849 m Summit -> 0 m Sea Level)
+   ├── Carve 3 wide lanes (-3.6 m, 0 m, +3.6 m) around winding mountain curves
+   ├── Jump (Ollie) / Duck (Aero Tuck) / Air Fast-Fall Slam
+   ├── Ride Neon Launch Ramps seamlessly onto Elevated Van Roofs
+   ├── Collect Coins (charges Board Shield + score + roguelite coinBank) & 5 Perks
+   ├── Weather & Wildlife Cycles (15–30s random Sunny / Cloudy / Snowfall / Rain + Alpine Birds)
+   ├── Cross Difficulty Milestones (350 m, 1 km, 2 km, 3.5 km) & 4 Transitioning Biomes
+   ├── Optional Live "See Bot Playing" Mode (Everest-grade Expert AI autopilot)
    └── Crash?
-        ├── Shield Active → Shockwave clears obstacles, keep skating!
-        └── No Shield → Hit-Stop + Wipeout → Save to Run History
+        ├── Shield Active → Shockwave clears 24 m ahead, keep skating!
+        └── No Shield → Hit-Stop + Wipeout → Bank Coins & Save to Run History
                                                   │
                                        [Run Summary Overlay]
                                         ├── Play Again (instant)
-                                        └── View Run History / Main Menu
+                                        ├── Upgrades Shop (spend banked coins)
+                                        └── Run History / Main Menu
 ```
 
 ---
 
-## 3. Movement & Physics Specification
+## 3. Movement, Physics & Gradual Difficulty Specification
 
-All simulation values live in `src/game/config/constants.ts`.
+All simulation constants live in `shared/game/config/constants.ts` and `shared/game/config/upgrades.ts`.
 
-| Mechanic                        | Value / Behavior                                                                                                                              |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lanes**                       | 3 discrete lanes: Left (`x = -2.6`), Center (`x = 0`), Right (`x = +2.6`)                                                                     |
-| **Road Width**                  | `9.2` world units (3 lanes + paved shoulders + guardrails)                                                                                    |
-| **Lane Switch Speed**           | Smooth damped transition (~`0.12 s` effective snap) with board & skater banking tilt                                                          |
-| **Base Forward Speed**          | `24 u/s` (~`48 km/h` displayed)                                                                                                               |
-| **Max Forward Speed**           | `62 u/s` (~`124 km/h` displayed), approached smoothly over `~3,500 m`                                                                         |
-| **Standard Ollie (Jump)**       | Launch velocity `14.8 u/s`, gravity `-38 u/s²` (peak height `~2.88 u`, clears low barriers `1.15 u` easily)                                   |
-| **Air Springs Ollie**           | Launch velocity `18.6 u/s` (peak height `~4.55 u`, clears tall vans `2.25 u`)                                                                 |
-| **Downhill Tuck (Duck)**        | Duration `0.65 s` on ground; lowers player hitbox height from `1.85 u` to `0.85 u` to clear overhead gantries (`bottomY = 1.25 u`)            |
-| **Air Fast-Fall Slam**          | Pressing Down while airborne sets vertical velocity to `-34 u/s` and transitions directly into a ground tuck on impact                        |
-| **Elevated Surface (Van Roof)** | Landing on top of a `van` (`topY = 2.20 u`) or riding a `ramp` elevates ground height cleanly; stepping off smoothly falls back to road level |
-| **Input Buffer**                | `0.14 s` window remembers Jump / Duck / Lane inputs slightly prior to availability                                                            |
-| **Near-Miss Radius**            | Passing a solid hazard within `0.75 u` lateral/vertical margin without crashing awards `+75 × multiplier` points                              |
+| Mechanic                        | Value / Behavior                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Lanes**                       | 3 discrete wide lanes: Left (`x = -3.6`), Center (`x = 0`), Right (`x = +3.6`)                                                                          |
+| **Road Width & Slope**          | `13.6 m` wide asphalt highway (`guardrailOffset = 7.25 m`), pitched at **`-30°`** downhill with continuous mountain switchback curves                   |
+| **Starting Altitude**           | **8,849 m** (Mount Everest summit), descending at `sin(30°) = 0.5 m` per meter skated                                                                   |
+| **Base -> Max Speed**           | Starts gently at **`16 u/s` (`32 km/h`)** and ramps smoothly to **`64 u/s` (`128 km/h`)** across `4,200 m`                                              |
+| **Gradual Chunk Spacing**       | `initialSafeDistance = 56 m`; breathing gap tightens smoothly from **`24 m`** (0 m) -> **`15.5 m`** (1 km) -> **`9.4 m`** (2 km) -> **`4.5 m`** (4 km+) |
+| **Standard / Air Springs Jump** | Launch velocity `13.4 u/s` (gravity `-42 u/s²`), boosted to `18.2 u/s` with Air Springs                                                                 |
+| **Downhill Tuck & Fast-Fall**   | Ground tuck `0.68 s` (hitbox `1.82 m -> 0.82 m`); airborne Down slams at `-34 u/s` straight into a `0.5 s` tuck                                         |
+| **Input Buffer & Coyote Time**  | `0.14 s` input buffer + `0.085 s` coyote time (+`20 ms`/level with Aero Springs roguelite upgrade)                                                      |
+| **Near-Miss Bonus**             | Passing hazards within `0.95 m` lateral / `0.65 m` vertical margin awards `+75 × multiplier` points + `+10%` shield charge                              |
 
----
+### Difficulty Milestones
 
-## 4. Biomes (Mountain Descent Progression)
-
-As distance increases, the sky, lighting, fog, cliff colors, and roadside ambience interpolate smoothly across four vibrant mountain zones (looping seamlessly on ultra-marathon runs):
-
-1. **Alpine Summit (`0 m – 600 m`):** Crisp azure sky, sunlit snow-capped peaks, bright turquoise guardrails, fresh charcoal road.
-2. **Pine Ridge Forest (`600 m – 1,400 m`):** Warm sunlit cyan-gold sky, lush emerald pines, redwood cabins, terracotta accents.
-3. **Sunset Canyon (`1,400 m – 2,400 m`):** Vivid peach-coral horizon, amber cliffs, violet shadows, glowing sunset rim light.
-4. **Twilight Valley (`2,400 m+`):** Deep electric indigo sky, magenta/cyan mountain silhouettes, luminous road studs and crisp neon accents.
+| Tier | Milestone Label          | Trigger Distance |  Target Speed |   Chunk Gap |
+| :--- | :----------------------- | ---------------: | ------------: | ----------: |
+| 0    | Warmup Cruise            |            `0 m` |     `32 km/h` |    `24.0 m` |
+| 1    | Foothill Carve           |          `350 m` |     `42 km/h` |    `20.7 m` |
+| 2    | 1 KM Switchbacks         |        `1,000 m` |     `59 km/h` |    `15.5 m` |
+| 3    | 2 KM Steep Drop          |        `2,000 m` |     `80 km/h` |     `9.4 m` |
+| 4    | 3.5 KM Terminal Velocity |        `3,500 m` | `99–128 km/h` | `4.8–4.5 m` |
 
 ---
 
-## 5. Obstacles & Collectibles
+## 4. Biomes & Dynamic Weather
 
-### Obstacles
+### 4 Mountain Descent Biomes (looping seamlessly every `3,600 m`)
 
-| Type            | Dimensions (W × H × L)                 | Avoidance                                             | Visual Cue                                                        |
-| --------------- | -------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
-| `barrier_low`   | `2.1 × 1.15 × 0.7`                     | Jump over or switch lanes                             | Bright yellow/charcoal chevron roadblock                          |
-| `overhead_sign` | `2.4 × 1.3` (clearance under `1.25 u`) | Duck/tuck under or switch lanes                       | Red/white alpine wooden gantry with hanging ski sign              |
-| `van`           | `2.15 × 2.20 × 6.4`                    | Switch lanes, Air Springs jump, or ride roof via ramp | Stylized colorful mountain camper van with surfboard/skis on roof |
-| `ramp`          | `2.1 × 2.20 × 4.6` (sloped)            | Ride up to land seamlessly on elevated van roof       | Neon yellow arrow-striped launch wedge                            |
-| `boulder`       | `1.95 × 1.75 × 1.9`                    | Switch lanes or Air Springs jump                      | Faceted stylized mountain rockfall with warning cones             |
+1. **Alpine Summit (`0 m – 600 m`):** Crisp azure sky, sunlit snow-capped peaks, orange/white curbs, dark weathered tarmac.
+2. **Pine Ridge (`600 m – 1,400 m`):** Sunlit evergreen timber switchbacks, emerald pine groves, warm alpine chalets.
+3. **Sunset Canyon (`1,400 m – 2,400 m`):** Golden-hour terracotta cliffs, violet-peach sky dome, amber rim lighting.
+4. **Twilight Valley (`2,400 m+`):** Electric alpine nightfall, deep indigo atmosphere, glowing cyan/magenta accents.
 
-### Collectibles & Perks
+### Dynamic Random Weather & Wildlife (`shared/game/render/weather.ts`)
 
-- **Gold Coins:** Placed in guiding lines, jump arcs, roof trails, and aerial Turbo ribbons. Each coin awards `+10 × multiplier` score, increments coin count, and adds `+4%` charge to the manual **Board Shield** gauge.
-- **Power-Ups:**
-    - **Coin Magnet** (`#ff4d8d` magenta-red U-magnet): pulls coins within `12 u` across all lanes for `10 s`.
-    - **2x Multiplier** (`#ffd43b` gold star badge): doubles all score & coin score gains for `12 s`.
-    - **Air Springs** (`#38d9a9` mint spring boots): super ollie height for `10 s`.
-    - **Crash Shield** (`#339af0` cyan hex shield): absorbs 1 fatal hit + shockwave + `1.2 s` invulnerability (`14 s` max duration).
-    - **Turbo Glide** (`#ff7b00` orange rocket thruster): `6 s` invincible sky-glide at `1.45×` speed with bonus coin stream and safe drop-in grace window (`1.5 s` invulnerability upon descent).
+Every **15–30 seconds**, the mountain atmosphere transitions randomly between:
+
+- **Sunny (`clear_sun`):** Bright directional sun, crisp shadows, dry asphalt.
+- **Cloudy (`partly_cloudy`):** Sun periodically fades behind drifting clouds and re-emerges.
+- **Snowfall (`snowfall`):** 320 pooled 3D snowflakes swirling across the highway with mistier alpine fog.
+- **Alpine Rain (`rain`):** 300 diagonal rain streaks + glossy wet reflective tarmac (`roughness` drops to `0.26`).
+- **Alpine Birds:** Flocks of 5 articulated 3D birds with flapping wings periodically glide across the mountain canyon.
 
 ---
 
-## 6. Scoring, Milestones & Run History
+## 5. Obstacles, Perks & Roguelite Upgrades
 
-- **Distance:** Measured continuously in meters (`1 world unit = 1 meter`). Primary ranking metric.
-- **Score Formula:** `distancePoints + coinPoints + nearMissPoints`, where each contribution is scaled by the active multiplier (`1x` base, `2x` with Multiplier perk, plus permanent `+0.2x` biome tier bonus for deep runs).
-- **Personal Best Celebration:** Crossing your saved best distance mid-run triggers a celebratory HUD banner and chime without interrupting flow.
-- **Persistent Run History (`localStorage` key `skatyng.profile.v1`):**
-    - Stores the latest `50` completed runs (`id`, `timestamp`, `distanceMeters`, `score`, `coins`, `nearMisses`, `topSpeedKmh`, `durationSeconds`, `biomeId`, `crashCause`, `isPersonalBest`).
-    - Aggregates career statistics: `totalRuns`, `bestDistanceMeters`, `bestScore`, `totalDistanceMeters`, `totalCoins`, `totalNearMisses`.
-    - Includes corrupt-data resilience and schema version validation.
+### Obstacles (Flush-Aligned to Wide 3.6 m Lanes)
+
+| Type            | Dimensions (W × H × L)                   | Avoidance                                             | Visual Cue                                                         |
+| --------------- | ---------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| `barrier_low`   | `2.75 × 1.12 × 0.78`                     | Ollie over or switch lanes                            | Steel A-frame barrier with reflective yellow/black hazard chevrons |
+| `overhead_sign` | `3.15 × 2.25` (clearance under `1.24 m`) | Aero tuck / fast-fall under or switch lanes           | Timber & steel alpine ski gantry with downward red chevrons & snow |
+| `van`           | `2.65 × 2.35 × 6.80`                     | Switch lanes, Air Springs jump, or ride roof via ramp | Clearcoat metallic camper van with roof rack, alloy rims & LEDs    |
+| `ramp`          | `2.75 × 2.35 × 5.20` (flush at `+5.95`)  | Ride up smoothly onto van roof (`y = 2.35 m`)         | Neon-lime side rails, glowing upward yellow chevrons & top lip     |
+| `boulder`       | `2.45 × 2.20 × 2.15`                     | Switch lanes or Air Springs jump                      | High-subdivision displaced granite rockfall with snow cap & cone   |
+
+### 5 In-Run Perks
+
+- **Coin Magnet (`10 s`):** Pulls coins across all lanes within `13.5 m`.
+- **2x Multiplier (`12 s`):** Doubles distance, coin, and near-miss score.
+- **Air Springs (`10 s`):** Super ollie height clearing vans and boulders.
+- **Crash Shield (`14 s`):** Absorbs 1 fatal impact, clears `24 m` ahead, grants `1.4 s` invulnerability. Also manually activatable at 100% charge (`E` / `LB·RB` / double-tap).
+- **Turbo Glide (`6 s`):** Invincible sky-flight at `1.42×` speed with aerial coin stream + `1.6 s` post-descent invulnerability.
+
+### 5 Permanent Roguelite Upgrades (`shared/game/config/upgrades.ts`, Lv 0 → Lv 5)
+
+Purchased with banked coins (`coinBank`) from the **Upgrades** shop in Main Menu or Run Summary:
+
+1. **Magnet Coils:** `+1.5 s` Magnet duration & `+1.2 m` pull radius per level.
+2. **Score Booster:** `+0.2x` permanent base score multiplier per level (up to `+1.0x`).
+3. **Titanium Shield:** `+15%` faster Board Shield charge & `+1.5 s` duration per level.
+4. **Aero Springs:** `+1.5 s` Air Springs duration & `+20 ms` coyote/buffer forgiveness per level.
+5. **Turbo Thrusters:** `+1.0 s` Turbo Glide flight & `+10%` coin score bonus per level.
 
 ---
 
-## 7. Controls Matrix
+## 6. Controls Matrix
 
-| Action                         | Keyboard                  | Gamepad (PS4 / DualSense / Xbox)                                      | Touch / Pointer                   |
-| ------------------------------ | ------------------------- | --------------------------------------------------------------------- | --------------------------------- |
-| Move Left                      | `A` / `ArrowLeft`         | D-Pad Left / Left Stick Left                                          | Swipe Left                        |
-| Move Right                     | `D` / `ArrowRight`        | D-Pad Right / Left Stick Right                                        | Swipe Right                       |
-| Jump (Ollie)                   | `W` / `ArrowUp` / `Space` | Cross (`✕`) / `A` / D-Pad Up / Stick Up                               | Swipe Up                          |
-| Duck (Tuck) / Air Fast-Fall    | `S` / `ArrowDown`         | Circle (`○`) / `B` / D-Pad Down / Stick Down                          | Swipe Down                        |
-| Activate Charged Board Shield  | `E` / `Shift`             | Square (`□`) / `X` / Triangle (`△`) / `Y` / `L1` / `R1` / `LB` / `RB` | Tap Shield HUD Badge / Double-Tap |
-| Pause / Resume                 | `P` / `Escape`            | Options / Start                                                       | Pause Button                      |
-| Instant Restart (on Game Over) | `Space` / `Enter` / `R`   | Cross (`✕`) / `A` / Options / Start                                   | Play Again Button                 |
+| Action                         | Keyboard                | Gamepad (PS4 / DualSense / Xbox / Switch Pro)     | Touch / Mobile                   |
+| ------------------------------ | ----------------------- | ------------------------------------------------- | -------------------------------- |
+| Move Left / Right              | `A` / `D` / `←` / `→`   | D-Pad / Left Analog Stick (with hysteresis)       | Swipe Left / Right               |
+| Jump (Ollie)                   | `W` / `↑` / `Space`     | Cross (`✕`) / `A` / D-Pad Up / Stick Up           | Swipe Up                         |
+| Duck (Tuck) / Air Fast-Fall    | `S` / `↓`               | Circle (`○`) / `B` / D-Pad Down / Stick Down      | Swipe Down                       |
+| Activate Charged Board Shield  | `E` / `Shift`           | `□` / `X` / `△` / `Y` / `L1` / `R1` / `LB` / `RB` | Tap Shield Badge / Double-Tap    |
+| Pause / Resume                 | `P` / `Escape`          | Options / Start                                   | Pause Button / Android Back      |
+| Toggle Fullscreen              | `F11`                   | —                                                 | Fullscreen Button (Menu & Pause) |
+| Instant Restart (on Game Over) | `Space` / `Enter` / `R` | Cross (`✕`) / `A` / Options / Start               | Play Again Button                |
 
-> **Audio Roadmap Note:** Placeholder rudimentary Web Audio synthesized SFX and procedural arcade songs are built in and **muted by default** (`sfxEnabled: false`, `musicEnabled: false`) until custom **ElevenLabs** studio sound effects and music are produced in Phase VI. Players can enable the placeholder synthetic audio anytime from Settings.
-
-> **Infinite Procedural Mountain Track:** Both obstacle/coin chunks and the surrounding mountain terrain (cliffs, pine groves, alpine chalets, slalom flags, rock clusters) regenerate deterministically and infinitely ahead of the skater from the run seed until a wipeout occurs.
+> **Audio Roadmap Note:** Placeholder synthetic SFX and procedural arcade songs are **muted by default** (`sfxEnabled: false`, `musicEnabled: false`) and opt-in via Settings until studio **ElevenLabs** audio is integrated.
 
 ---
 
-## 8. Non-Functional Requirements & Quality Gates
+## 7. Automated AI Playtest Bot & Quality Gates
 
-- **Language:** 100% English across all code, docs, comments, UI copy, tests, and git commits.
-- **Formatting:** 1 tab = 4 spaces (`.editorconfig` + `bunfig.toml`), verified via `bun run fmt:check`.
-- **Static Quality:** Zero errors from `bun run lint` and `bun run check` (TypeScript 7.1 strict).
-- **Automated Testing:** Deterministic unit & solvability tests run via `bun test`.
-- **Visual Verification:** Verified live in headless Chromium with zero uncaught console or WebGL errors.
+- **Everest-Grade Expert AI Bot (`shared/game/bot/playtest-bot.ts`):** Uses a fine-grained 1.5 m dynamic-programming lookahead planner with smooth human-like carving hysteresis, pre-jump mid-air lane switching, and active coin/perk hunting. Reaches the **8,849 m Everest summit** on ~70% (Lv 0) to 86.7% (Lv 5) of runs while averaging 1,350–1,860 coins/run. Watchable live in Settings -> **See Bot Playing**.
+- **6,200-Run Benchmarks:** Documented in `docs/bot-benchmarks.md` via `bun run bot:benchmark`.
+- **Quality Gates (Bun >= 1.5.0):** Enforced by `.githooks/pre-commit`, `.githooks/pre-push`, and GitHub Actions (`CI Verify`, `Windows Installer (Inno Setup 7.1.1)`, `Android APK (Capacitor)`, `Deploy Astro Site to GitHub Pages`).
