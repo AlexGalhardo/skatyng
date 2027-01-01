@@ -140,20 +140,34 @@ describe("SkatyngSimulation core mechanics", () => {
 
 		expect(computeDifficultyTier(0)).toBe(0);
 		expect(computeDifficultyTier(500)).toBe(1);
-		expect(computeDifficultyTier(1200)).toBe(2);
-		expect(computeDifficultyTier(2200)).toBe(3);
-		expect(computeDifficultyTier(4000)).toBe(4);
+		expect(computeDifficultyTier(1400)).toBe(2);
+		expect(computeDifficultyTier(2800)).toBe(3);
+		expect(computeDifficultyTier(4800)).toBe(4);
 	});
 
-	test("biomes transition cleanly across mountain descent distances", () => {
-		expect(getBiomeForDistance(0).id).toBe("alpine_summit");
-		expect(getBiomeForDistance(700).id).toBe("pine_ridge");
-		expect(getBiomeForDistance(1600).id).toBe("sunset_canyon");
-		expect(getBiomeForDistance(2800).id).toBe("twilight_valley");
+	test("biomes transition randomly every 1000m across snow, blue forest, swamp, and drought", () => {
+		expect(getBiomeForDistance(0, 1337).id).toBe("alpine_summit");
 
-		const transition = getBiomeBlend(540);
+		// Never repeats the same biome consecutively across 1,000 m boundaries
+		const seen = new Set<string>();
+		for (let seed = 1; seed <= 12; seed += 1) {
+			let prevId = getBiomeForDistance(0, seed).id;
+			seen.add(prevId);
+			for (let km = 1; km <= 6; km += 1) {
+				const curId = getBiomeForDistance(km * 1000 + 50, seed).id;
+				expect(curId).not.toBe(prevId);
+				seen.add(curId);
+				prevId = curId;
+			}
+		}
+		expect(seen.has("alpine_summit")).toBe(true);
+		expect(seen.has("blue_forest")).toBe(true);
+		expect(seen.has("swamp")).toBe(true);
+		expect(seen.has("drought")).toBe(true);
+
+		const transition = getBiomeBlend(940, 1337);
 		expect(transition.current.id).toBe("alpine_summit");
-		expect(transition.next.id).toBe("pine_ridge");
+		expect(transition.next.id).not.toBe("alpine_summit");
 		expect(transition.blend).toBeGreaterThan(0);
 		expect(transition.blend).toBeLessThan(1);
 	});

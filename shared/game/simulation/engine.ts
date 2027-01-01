@@ -695,7 +695,7 @@ export class SkatyngSimulation {
 
 		// Fatal wipeout!
 		this.mode = "gameover";
-		const biome = getBiomeForDistance(this.distanceMeters);
+		const biome = getBiomeForDistance(this.distanceMeters, this.seed);
 		const finalDistance = Math.floor(this.distanceMeters);
 		const isPersonalBest = finalDistance > this.personalBestDistance && finalDistance > 0;
 		if (isPersonalBest) {
@@ -743,7 +743,7 @@ export class SkatyngSimulation {
 			});
 		}
 
-		const biome = getBiomeForDistance(this.distanceMeters);
+		const biome = getBiomeForDistance(this.distanceMeters, this.seed);
 		if (biome.id !== this.currentBiomeId) {
 			this.currentBiomeId = biome.id;
 			this.pendingEvents.push({
@@ -852,7 +852,7 @@ export class SkatyngSimulation {
 	}
 
 	public getSnapshot(): SimulationSnapshot {
-		const biome = getBiomeForDistance(this.distanceMeters);
+		const biome = getBiomeForDistance(this.distanceMeters, this.seed);
 		const slopeSin = Math.sin((ROAD_CONFIG.slopeDegrees * Math.PI) / 180);
 		const elevationDrop = this.distanceMeters * slopeSin;
 		const elevationMeters = Math.max(
