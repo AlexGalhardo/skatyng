@@ -6,6 +6,7 @@ export interface InputCallbacks {
 	onAction: (action: PlayerActionInput) => void;
 	onPauseToggle: () => void;
 	onPrimaryConfirm: () => void;
+	onToggleFullscreen?: () => void;
 	onUserGesture: () => void;
 	onGamepadStatusChange?: (connectedName: string | null) => void;
 }
@@ -121,6 +122,12 @@ export class InputController {
 		}
 
 		if (event.repeat) {
+			return;
+		}
+
+		if (code === "F11") {
+			event.preventDefault();
+			this.callbacks.onToggleFullscreen?.();
 			return;
 		}
 

@@ -665,10 +665,10 @@ export class SkatyngPlaytestBot {
 			const isReversal = this.lastSwitchDir !== 0 && dir !== this.lastSwitchDir;
 			const settledInLane = Math.abs(player.x - laneToX(player.targetLane)) < 0.25;
 
-			if (curCriticalDanger && (!isReversal || this.laneSwitchCooldown <= 0)) {
-				this.laneSwitchCooldown = 0.11;
+			if (curCriticalDanger) {
+				this.laneSwitchCooldown = 0.14;
 				this.lastSwitchDir = dir;
-				this.reverseCooldown = 0.36;
+				this.reverseCooldown = 0.4;
 				return dir < 0 ? "left" : "right";
 			}
 			if (curPlannedBlocked && settledInLane && this.laneSwitchCooldown <= 0) {
