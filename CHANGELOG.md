@@ -4,6 +4,19 @@ All notable changes to **Skatyng** will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) (`Added`, `Changed`, `Fixed`, `Removed`, `Security` only, with linked microcommits) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2027-01-01
+
+### Added
+
+- **biomes:** Add 3 new environment biomes (`Blue Forest`, `Misty Swamp`, `Arid Drought`) alongside `Alpine Snow`, switching randomly every 1,000 m per run seed without consecutive repeats ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6))
+- **packaging:** Add native macOS `.dmg` (`hdiutil` UDZO + `Skatyng.app`) and Linux `.AppImage` (`appimagetool`) packagers and GitHub Actions release jobs ([0ba51b3](https://github.com/AlexGalhardo/skatyng/commit/0ba51b3796e36602950a1b01c70ea3e20e47d844))
+- **branding:** Add custom skateboard SVG app icon across site favicon, web app favicon, README hero title, Windows `.ico`, macOS `.icns`, Linux `.AppImage`, and Android launcher mipmaps ([0ba51b3](https://github.com/AlexGalhardo/skatyng/commit/0ba51b3796e36602950a1b01c70ea3e20e47d844))
+
+### Changed
+
+- **gameplay:** Slow downhill speed ramp and difficulty milestone progression by 25% (`speedRampDistance` 4,200 m -> 5,600 m, gentler breathing-gap tightening) for smoother playability ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6))
+- **docs:** Align release changelog rules and workflows to the clean linked-microcommit `stuarty` format ([c367866](https://github.com/AlexGalhardo/skatyng/commit/c3678660f94fc8c2179facb7caffcd8cc6aa97d0))
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

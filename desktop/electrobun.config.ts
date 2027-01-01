@@ -4,7 +4,7 @@ const config: ElectrobunConfig = {
 	app: {
 		name: "Skatyng",
 		identifier: "com.alexgalhardo.skatyng",
-		version: "0.2.0",
+		version: "0.3.0",
 	},
 	build: {
 		bun: {

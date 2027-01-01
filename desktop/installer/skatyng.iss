@@ -1,8 +1,8 @@
 ; Skatyng Windows Installer Script — Inno Setup 7.1.1
-; Generates Skatyng-0.2.0-Setup.exe for Windows 10/11 (x64)
+; Generates Skatyng-0.3.0-Setup.exe for Windows 10/11 (x64)
 
 #define MyAppName "Skatyng"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "Alex Galhardo"
 #define MyAppURL "https://alexgalhardo.github.io/skatyng"
 #define MyAppExeName "skatyng.exe"
