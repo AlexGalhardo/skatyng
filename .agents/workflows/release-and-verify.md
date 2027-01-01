@@ -1,30 +1,36 @@
-# Skatyng — Verification & Release Workflow
+# Skatyng — Verification, CI/CD & Release Workflow
 
-Use this workflow before creating a commit or cutting a SemVer release.
+Use this workflow before creating a commit, opening a PR, or cutting a SemVer release.
 
-## 1. Local Quality Gates (Bun 1.5 Native)
+## 1. Local Quality Gates (Bun >= 1.5.0 Native)
+
+Git hooks (`.githooks/pre-commit` and `.githooks/pre-push`) are installed via `bun run prepare`:
 
 ```bash
 bun run fmt
-bun run fmt:check
-bun run lint
-bun run check
-bun test
-bun run build
+bun run verify          # fmt:check + lint + check + bun test + bun run build
+bun run compile         # Standalone native binary at dist/skatyng
+cd site && bun run build # Astro 7.5.4 GitHub Pages build
 ```
 
-## 2. Live Browser Smoke Verification
+## 2. Live Browser Visual Audit & Gameplay Recording
 
-1. Start the built preview server (`bun run preview`).
-2. Launch headless Chromium against `http://127.0.0.1:4173` and verify:
-    - Page loads cleanly with HTTP 200.
-    - Zero uncaught page errors or console errors.
-    - WebGL canvas renders at non-zero dimensions with visible colorful stylized mountain scene.
-    - Starting a run, steering lanes, jumping, ducking, pausing, and viewing Run History work cleanly.
+```bash
+bun run scripts/verify-browser.ts      # 0 console/page errors + 5 screenshots in .screenshots/
+bun run scripts/record-bot-video.ts    # Records 60s Expert Bot MP4 in site/public/media/
+```
 
-## 3. Documentation & SemVer Release
+## 3. Known Pitfalls & Lessons Learned (Do Not Repeat!)
 
-1. Update `ROADMAP.md` checklists and `STATUS.md` summary.
-2. Move completed entries in `CHANGELOG.md` from `## [Unreleased]` under `## [X.Y.Z] - YYYY-MM-DD` with `### Added`, `### Changed`, `### Fixed`, `### Security` sections.
-3. Bump `version` in `package.json`.
-4. Commit with Conventional Commits (`feat(scope): ...`), create annotated git tag `vX.Y.Z`, and push commits + tags to `origin main`.
+1. **Simulation Event Queue:** Never reset `this.pendingEvents = []` at the start of `SkatyngSimulation.step()` — it silently drops `lane_switch`, `jump`, `duck`, and `shield_activate` events queued via `queueAction()`. Always drain at the end of `step()`.
+2. **GitHub README Inline Media Limit:** GitHub's image proxy rejects animated GIFs > 10 MB and strips arbitrary `<video>` tags. Keep `site/public/media/expert-bot-gameplay.gif` under **8 MB** for guaranteed inline autoplay, paired with the full 60s MP4 inside `<details>`.
+3. **GitHub Actions Android SDK (`ubuntu-latest`):** Do NOT use `android-actions/setup-android@v3` (it fails trying to install the removed `tools` package). Use the preinstalled `/usr/local/lib/android/sdk`, accept licenses via `sdkmanager --licenses`, and run `./gradlew assembleDebug --no-daemon`.
+4. **GitHub Actions Inno Setup (`windows-latest`):** Do NOT hardcode `C:\Program Files (x86)\Inno Setup 7\ISCC.exe`; dynamically search `C:\Program Files (x86)\Inno Setup *` and `C:\Program Files\Inno Setup *` after installing Inno Setup.
+5. **Ramp Extrusion Geometry:** Always verify `getRampGeometry()` places the low entry (`y = 0`) at `+threeZ` (facing the skater) and high exit (`y = 2.35`) at `-threeZ` (flush with the van roof).
+
+## 4. Release Checklist
+
+1. Update `STATUS.md`, `ROADMAP.md`, `CHANGELOG.md`, and `package.json` version.
+2. Push to `release/X.Y.Z` branch and open a Pull Request to `main`.
+3. Verify **all** GitHub Actions checks (`CI Verify`, `Windows Installer`, `Android APK`) are 100% green before merging.
+4. Merge PR and let `.github/workflows/pages.yml` deploy `site/` to `https://alexgalhardo.github.io/skatyng`.

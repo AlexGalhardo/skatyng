@@ -1,24 +1,24 @@
 ---
 name: skatyng-simulation
-description: Guidance for modifying Skatyng's deterministic 3-lane downhill simulation, obstacle chunks, collision rules, scoring, and power-ups.
+description: Guidance for modifying Skatyng's deterministic 3-lane downhill simulation, gradual difficulty ramp, roguelite upgrades, Everest AI bot, obstacle chunks, and collision rules.
 ---
 
 # Skatyng Simulation Engineering Skill
 
 ## When to Use
 
-Use this skill whenever editing `src/game/config/`, `src/game/simulation/`, or `tests/`.
+Use this skill whenever editing `shared/game/config/`, `shared/game/simulation/`, `shared/game/bot/`, or `tests/`.
 
 ## Architecture Rules
 
-- Keep `src/game/simulation/` completely free of DOM, WebGL, and Three.js imports.
-- All randomness MUST flow through `SeededRng` (`src/game/simulation/rng.ts`) so bugs and runs can be replayed deterministically.
-- Forward motion increases positive `z` (1 world unit = 1 meter). Lanes are `-1` (Left), `0` (Center), `+1` (Right) mapped to world `x = lane * LANE_WIDTH`.
-- Obstacle types: `barrier_low`, `overhead_sign`, `van`, `ramp`, `boulder`.
-- Power-up types: `magnet`, `multiplier`, `springs`, `shield`, `turbo`.
+- Keep `shared/game/simulation/`, `shared/game/config/`, and `shared/game/bot/` completely free of DOM, WebGL, and Three.js imports.
+- All randomness MUST flow through `SeededRng` (`shared/game/simulation/rng.ts`) so runs replay deterministically.
+- Forward motion increases positive `z` (1 world unit = 1 meter). Wide 3-lane highway: `laneWidth = 3.6`, `roadWidth = 13.6`, `slopeDegrees = 30`, `startingElevationMeters = 8849` (Mount Everest).
+- **Critical Event Queue Rule:** `queueAction()` pushes events before `step()` runs. Always drain `this.pendingEvents` at the **end** of `step()`, never clear it at the beginning!
+- **Ramp-to-Van Spacing:** Every `ramp` (`length = 5.2`) feeding into a `van` (`length = 6.8`) MUST set `van.zOffset = ramp.zOffset + 5.95` for flush visual and collision continuity.
 
-## Adding New Obstacle Patterns
+## AI Playtest Bot & Benchmarking
 
-1. Add the pattern to `PATTERN_TEMPLATES` in `src/game/simulation/patterns.ts` with an accurate `minTier` (`0..4`) and `length`.
-2. Ensure every slice along `z` leaves at least one lane clear or traversable via jump (`barrier_low`), duck (`overhead_sign`), or ramp-to-roof (`ramp` immediately preceding `van`).
-3. Run `bun test` to verify `tests/solvability.test.ts` passes across 1,000+ generated seeds.
+- `shared/game/bot/playtest-bot.ts` includes `novice`, `intermediate`, and Everest-grade DP `expert` profiles.
+- Run `bun run bot:benchmark` to execute 6,200+ headless runs and update `docs/bot-benchmarks.md`.
+- Run `bun test` to verify all 31 unit, solvability (1,000 seeds), upgrade, gamepad, and bot tests pass.
