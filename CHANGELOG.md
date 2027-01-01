@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) (`Ad
 
 ### Changed
 
-- **gameplay:** Slow downhill speed ramp and difficulty milestone progression by 25% (`speedRampDistance` 4,200 m -> 5,600 m, gentler breathing-gap tightening) for smoother playability ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6))
+- **gameplay:** Slow downhill speed ramp and difficulty milestone progression by 25% (`speedRampDistance` 4,200 m -> 5,600 m, gentler breathing-gap tightening) and cap max speed at **100 km/h on ground** and **150 km/h while flying (Turbo Glide)** ([523fcfa](https://github.com/AlexGalhardo/skatyng/commit/523fcfa98fa6ba2055924fa155eff9cef1d063b6))
 - **docs:** Align release changelog rules and workflows to the clean linked-microcommit `stuarty` format ([c367866](https://github.com/AlexGalhardo/skatyng/commit/c3678660f94fc8c2179facb7caffcd8cc6aa97d0))
 
 ## [0.2.0] - 2027-01-01
