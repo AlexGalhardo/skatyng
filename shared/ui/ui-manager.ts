@@ -1,4 +1,7 @@
+import pkg from "../../package.json";
 import { UPGRADE_DEFINITIONS, getUpgradeCost, type UpgradeId } from "../game/config/upgrades.ts";
+
+const APP_VERSION = `v${pkg.version}`;
 import type {
 	ActivePowerUp,
 	PowerUpKind,
@@ -148,9 +151,14 @@ export class UIManager {
 
 				<!-- Bottom HUD Bar -->
 				<div class="flex items-end justify-between gap-4">
-					<div class="arcade-pill flex items-baseline gap-1.5 bg-slate-950/80 px-4 py-2">
-						<span id="hud-speed" class="font-display text-2xl font-black text-cyan-300 tabular-nums">48</span>
-						<span class="text-xs font-extrabold tracking-wide text-slate-300 uppercase">km/h</span>
+					<div class="flex items-end gap-2">
+						<div class="arcade-pill flex items-baseline gap-1.5 bg-slate-950/80 px-4 py-2">
+							<span id="hud-speed" class="font-display text-2xl font-black text-cyan-300 tabular-nums">48</span>
+							<span class="text-xs font-extrabold tracking-wide text-slate-300 uppercase">km/h</span>
+						</div>
+						<div id="hud-version" class="arcade-pill bg-slate-950/75 px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider text-slate-300">
+							${APP_VERSION}
+						</div>
 					</div>
 
 					<button
@@ -176,7 +184,7 @@ export class UIManager {
 					<div class="flex flex-wrap items-center gap-2">
 						<div class="arcade-pill inline-flex items-center gap-2 bg-slate-950/75 px-3.5 py-1.5 text-xs font-extrabold tracking-wider text-cyan-300 uppercase">
 							<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-							Alpine Downhill Prototype v0.1.0
+							Skatyng ${APP_VERSION}
 						</div>
 						<div id="menu-gamepad-badge" class="arcade-pill hidden items-center gap-1.5 bg-emerald-400 px-3 py-1.5 text-xs font-black tracking-wide text-slate-950 uppercase">
 							Gamepad Ready
