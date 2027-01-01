@@ -16,9 +16,10 @@ export const PHYSICS_CONFIG = {
 	fixedStepSeconds: 1 / 60,
 	maxFrameDeltaSeconds: 0.05,
 	baseSpeed: 16,
-	maxSpeed: 64,
+	maxSpeed: 50,
+	maxTurboSpeed: 75,
 	speedRampDistance: 5600,
-	turboSpeedMultiplier: 1.42,
+	turboSpeedMultiplier: 1.5,
 	speedToKmhFactor: 2.0,
 
 	laneSwitchRate: 18,
@@ -154,7 +155,7 @@ export const DIFFICULTY_MILESTONES: readonly DifficultyMilestone[] = [
 		tier: 4,
 		minDistanceMeters: 4700,
 		label: "4.7 KM Terminal Velocity",
-		targetSpeedMin: 50,
+		targetSpeedMin: 44,
 		chunkBreathingGap: 6.5,
 	},
 ] as const;
@@ -166,7 +167,8 @@ export function laneToX(lane: LaneIndex): number {
 /**
  * Smooth, gradual downhill speed curve (25% gentler ramp in v0.3.0):
  * - Starts gently at 16 m/s (32 km/h) so players have ample reaction time in the first km.
- * - Accelerates progressively across km milestones toward 64 m/s (128 km/h) max speed.
+ * - Accelerates progressively across km milestones toward 50 m/s (100 km/h) ground max speed
+ *   (and 75 m/s = 150 km/h max flying speed during Turbo Glide).
  */
 export function computeTargetSpeed(distanceMeters: number): number {
 	const d = Math.max(0, distanceMeters);

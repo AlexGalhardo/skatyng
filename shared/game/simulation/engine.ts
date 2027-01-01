@@ -428,8 +428,11 @@ export class SkatyngSimulation {
 	private updateSpeed(dt: number): void {
 		const baseTarget = computeTargetSpeed(this.distanceMeters);
 		const target = this.player.turboActive
-			? baseTarget * PHYSICS_CONFIG.turboSpeedMultiplier
-			: baseTarget;
+			? Math.min(
+					PHYSICS_CONFIG.maxTurboSpeed,
+					baseTarget * PHYSICS_CONFIG.turboSpeedMultiplier,
+				)
+			: Math.min(PHYSICS_CONFIG.maxSpeed, baseTarget);
 		const rate = this.player.turboActive ? 6 : 3;
 		this.speed += (target - this.speed) * (1 - Math.exp(-rate * dt));
 		const currentKmh = this.speed * PHYSICS_CONFIG.speedToKmhFactor;

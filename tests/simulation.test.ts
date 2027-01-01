@@ -137,6 +137,8 @@ describe("SkatyngSimulation core mechanics", () => {
 		expect(s500).toBeGreaterThan(s0);
 		expect(s2000).toBeGreaterThan(s500);
 		expect(s10000).toBeLessThanOrEqual(PHYSICS_CONFIG.maxSpeed);
+		expect(PHYSICS_CONFIG.maxSpeed * PHYSICS_CONFIG.speedToKmhFactor).toBe(100);
+		expect(PHYSICS_CONFIG.maxTurboSpeed * PHYSICS_CONFIG.speedToKmhFactor).toBe(150);
 
 		expect(computeDifficultyTier(0)).toBe(0);
 		expect(computeDifficultyTier(500)).toBe(1);

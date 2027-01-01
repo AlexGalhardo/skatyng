@@ -115,8 +115,8 @@ export class SkatyngPlaytestBot {
 		const immediateInLane = this.findImmediateObstacle(snapshot, player.targetLane);
 		if (immediateInLane && !player.turboActive) {
 			const frontDist = immediateInLane.z - immediateInLane.length * 0.5 - player.z;
-			const jumpWindow = Math.max(5.5, speed * 0.3);
-			const duckWindow = Math.max(5.2, speed * 0.28);
+			const jumpWindow = Math.max(4.8, speed * 0.3);
+			const duckWindow = Math.max(4.6, speed * 0.28);
 
 			if (
 				immediateInLane.kind === "barrier_low" &&
@@ -153,7 +153,8 @@ export class SkatyngPlaytestBot {
 		}
 
 		if (bestLane !== player.targetLane) {
-			this.cooldown = this.params.reactionCooldown;
+			// Leave short recovery so an immediate jump/duck after lane switch still lands cleanly
+			this.cooldown = Math.min(this.params.reactionCooldown, 0.04);
 			return bestLane < player.targetLane ? "left" : "right";
 		}
 
