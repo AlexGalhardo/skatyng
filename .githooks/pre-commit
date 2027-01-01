@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -eu
+
+echo "[pre-commit] Running Bun 1.5 fmt:check, lint, and typecheck..."
+bun run fmt:check
+bun run lint
+bun run check

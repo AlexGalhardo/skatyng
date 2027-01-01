@@ -33,12 +33,26 @@ jobs:
             - name: Install Inno Setup 7.1.1
               shell: pwsh
               run: |
-                  choco install innosetup --version=7.1.1 -y --no-progress || choco install innosetup -y --no-progress
+                  $iscc = Get-ChildItem -Path "C:\Program Files (x86)\Inno Setup *", "C:\Program Files\Inno Setup *" -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+                  if (-not $iscc) {
+                    choco install innosetup --version=7.1.1 -y --no-progress
+                    if ($LASTEXITCODE -ne 0) {
+                      choco install innosetup -y --no-progress
+                    }
+                  }
 
             - name: Compile Skatyng Windows .exe Installer
               shell: pwsh
               run: |
-                  & "C:\Program Files (x86)\Inno Setup 7\ISCC.exe" desktop\installer\skatyng.iss
+                  $iscc = Get-ChildItem -Path "C:\Program Files (x86)\Inno Setup *", "C:\Program Files\Inno Setup *" -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+                  if (-not $iscc) {
+                    throw "ISCC.exe not found after Inno Setup installation."
+                  }
+                  Write-Host "Using Inno Setup compiler: $($iscc.FullName)"
+                  & $iscc.FullName desktop\installer\skatyng.iss
+                  if ($LASTEXITCODE -ne 0) {
+                    exit $LASTEXITCODE
+                  }
 
             - name: Upload Windows Installer Artifact
               uses: actions/upload-artifact@v4
@@ -64,8 +78,14 @@ jobs:
                   distribution: temurin
                   java-version: "21"
 
-            - name: Setup Android SDK
-              uses: android-actions/setup-android@v3
+            - name: Accept preinstalled Android SDK licenses
+              run: |
+                  SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+                  echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+                  SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+                  if [ -n "$SDKMANAGER" ]; then
+                    yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+                  fi
 
             - name: Build web bundle & sync Capacitor Android
               run: |
@@ -80,7 +100,7 @@ jobs:
               working-directory: mobile/android
               run: |
                   chmod +x gradlew
-                  ./gradlew assembleDebug
+                  ./gradlew assembleDebug --no-daemon
                   cp app/build/outputs/apk/debug/app-debug.apk ../../Skatyng-0.2.0-android.apk
 
             - name: Upload Android APK Artifact

@@ -20,6 +20,7 @@
 		"lint:fix": "bun lint --no-script --fix shared web tests scripts",
 		"fmt": "bun fmt --no-script",
 		"fmt:check": "bun fmt --no-script --check",
+		"prepare": "git config core.hooksPath .githooks || true",
 		"bot:benchmark": "bun run scripts/run-bot-benchmarks.ts",
 		"verify": "bun run fmt:check && bun run lint && bun run check && bun test && bun run build"
 	},
