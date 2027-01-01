@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBiomeBlend } from "../config/biomes.ts";
+import { getBiomeBlend, getBiomeForDistance, type BiomeId } from "../config/biomes.ts";
 import { ROAD_CONFIG } from "../config/constants.ts";
 import {
 	createDisplacedRockGeometry,
@@ -19,12 +19,14 @@ const SEGMENT_COUNT = 20;
 interface RoadSegment {
 	group: THREE.Group;
 	dynamicProps: THREE.Group;
+	floodWaterGroup: THREE.Group;
 	hydratedKey: string;
 }
 
 export class MountainEnvironment {
 	public readonly root = new THREE.Group();
 	public readonly backdropRoot = new THREE.Group();
+	private readonly distantPeaksGroup = new THREE.Group();
 	private readonly segments: RoadSegment[] = [];
 	private readonly clouds: THREE.Group[] = [];
 	private readonly sunMesh: THREE.Mesh;
@@ -50,11 +52,24 @@ export class MountainEnvironment {
 	private readonly rockMat: THREE.MeshStandardMaterial;
 	private readonly mountainFarMat: THREE.MeshStandardMaterial;
 	private readonly mountainSnowMat: THREE.MeshStandardMaterial;
+	private readonly floodWaterMat: THREE.MeshStandardMaterial;
+	private readonly lilyPadMat: THREE.MeshStandardMaterial;
+	private readonly lilyFlowerMat: THREE.MeshStandardMaterial;
+	private readonly cactusMat: THREE.MeshStandardMaterial;
+	private readonly dryScrubMat: THREE.MeshStandardMaterial;
 	private readonly sunMat: THREE.MeshBasicMaterial;
 	private readonly sunHaloMat: THREE.MeshBasicMaterial;
 
 	// Shared reusable high-detail geometries for procedural props (zero GPU leaks on infinite wrap)
 	private readonly trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1.4, 10);
+	private readonly rainforestTrunkGeo = new THREE.CylinderGeometry(0.28, 0.52, 3.8, 10);
+	private readonly canopySphereGeo = new THREE.DodecahedronGeometry(1.75, 1);
+	private readonly bushGeo = new THREE.DodecahedronGeometry(0.95, 1);
+	private readonly reedStemGeo = new THREE.CylinderGeometry(0.05, 0.08, 1.35, 6);
+	private readonly lilyPadGeo = new THREE.CylinderGeometry(1.35, 1.35, 0.08, 14);
+	private readonly lilyFlowerGeo = new THREE.ConeGeometry(0.26, 0.28, 7);
+	private readonly cactusTrunkGeo = new THREE.CylinderGeometry(0.28, 0.34, 3.1, 8);
+	private readonly cactusArmGeo = new THREE.CylinderGeometry(0.19, 0.22, 1.35, 8);
 	private readonly pineTier1Geo = new THREE.ConeGeometry(1.55, 2.2, 12);
 	private readonly pineTier2Geo = new THREE.ConeGeometry(1.25, 2.0, 12);
 	private readonly pineTier3Geo = new THREE.ConeGeometry(0.92, 1.7, 12);
@@ -172,6 +187,29 @@ export class MountainEnvironment {
 			metalness: 0.02,
 			flatShading: true,
 		});
+		this.floodWaterMat = createStandardMaterial(0x0f766e, {
+			roughness: 0.14,
+			metalness: 0.38,
+			transparent: true,
+			opacity: 0.88,
+		});
+		this.lilyPadMat = createStandardMaterial(0x22c55e, {
+			roughness: 0.72,
+			metalness: 0.04,
+		});
+		this.lilyFlowerMat = createStandardMaterial(0xfef3c7, {
+			roughness: 0.6,
+			emissive: 0xfde68a,
+			emissiveIntensity: 0.2,
+		});
+		this.cactusMat = createStandardMaterial(0x657d28, {
+			roughness: 0.85,
+			flatShading: true,
+		});
+		this.dryScrubMat = createStandardMaterial(0xb45309, {
+			roughness: 0.92,
+			flatShading: true,
+		});
 		this.sunMat = new THREE.MeshBasicMaterial({
 			color: 0xfff8e1,
 			transparent: true,
@@ -187,9 +225,9 @@ export class MountainEnvironment {
 		});
 
 		for (let i = 0; i < SEGMENT_COUNT; i += 1) {
-			const { group, dynamicProps } = this.buildBaseRoadSegment();
+			const { group, dynamicProps, floodWaterGroup } = this.buildBaseRoadSegment();
 			this.root.add(group);
-			this.segments.push({ group, dynamicProps, hydratedKey: "" });
+			this.segments.push({ group, dynamicProps, floodWaterGroup, hydratedKey: "" });
 		}
 
 		// Procedural sky dome (non-tilted world space)
@@ -234,11 +272,16 @@ export class MountainEnvironment {
 		this.sunHaloMesh.position.set(42, 42, -226);
 		this.backdropRoot.add(this.sunHaloMesh);
 
+		this.backdropRoot.add(this.distantPeaksGroup);
 		this.buildDistantPeaks();
 		this.buildClouds();
 	}
 
-	private buildBaseRoadSegment(): { group: THREE.Group; dynamicProps: THREE.Group } {
+	private buildBaseRoadSegment(): {
+		group: THREE.Group;
+		dynamicProps: THREE.Group;
+		floodWaterGroup: THREE.Group;
+	} {
 		const group = new THREE.Group();
 		const roadW = ROAD_CONFIG.roadWidth;
 		const overlapLen = SEGMENT_LENGTH + 0.35;
@@ -383,14 +426,50 @@ export class MountainEnvironment {
 			group.add(berm);
 		}
 
+		// Pantanal flooded lakes / shallow water sheets flanking both sides of the highway
+		const floodWaterGroup = new THREE.Group();
+		const waterGeo = new THREE.PlaneGeometry(shoulderWidth + 8, overlapLen);
+		const waterL = new THREE.Mesh(waterGeo, this.floodWaterMat);
+		waterL.rotation.x = -Math.PI / 2;
+		waterL.position.set(-roadW / 2 - shoulderWidth / 2 - 0.55, 0.14, 0);
+		waterL.receiveShadow = true;
+		floodWaterGroup.add(waterL);
+
+		const waterR = new THREE.Mesh(waterGeo, this.floodWaterMat);
+		waterR.rotation.x = -Math.PI / 2;
+		waterR.position.set(roadW / 2 + shoulderWidth / 2 + 0.55, 0.14, 0);
+		waterR.receiveShadow = true;
+		floodWaterGroup.add(waterR);
+
+		floodWaterGroup.visible = false;
+		group.add(floodWaterGroup);
+
 		const dynamicProps = new THREE.Group();
 		group.add(dynamicProps);
-		return { group, dynamicProps };
+		return { group, dynamicProps, floodWaterGroup };
 	}
 
-	private hydrateSegmentProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+	private hydrateSegmentProps(
+		target: THREE.Group,
+		layout: ProceduralSegmentLayout,
+		biomeId: BiomeId,
+	): void {
 		target.clear();
 
+		if (biomeId === "amazon_forest") {
+			this.hydrateAmazonProps(target, layout);
+			return;
+		}
+		if (biomeId === "swamp") {
+			this.hydratePantanalProps(target, layout);
+			return;
+		}
+		if (biomeId === "drought") {
+			this.hydrateSertaoProps(target, layout);
+			return;
+		}
+
+		// Default: Alpine Snow (Everest mountains, snowy pines, cabins)
 		for (const cliff of layout.cliffs) {
 			const mesh = new THREE.Mesh(this.cliffRockGeo, this.cliffMat);
 			mesh.scale.set(cliff.radius * 0.85, cliff.height * 0.58, cliff.radius * 0.82);
@@ -459,6 +538,194 @@ export class MountainEnvironment {
 			cluster.position.set(lm.x, 0, lm.z);
 			cluster.rotation.y = lm.rotationY;
 			target.add(cluster);
+		}
+	}
+
+	/**
+	 * Amazon Rainforest: dense lush green canopy trees, broadleaf palms & tropical understory — NO mountains!
+	 */
+	private hydrateAmazonProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+		// Replace mountain cliffs with towering emergent Amazonian canopy trees
+		for (const cliff of layout.cliffs) {
+			const giant = new THREE.Group();
+			const trunk = new THREE.Mesh(this.rainforestTrunkGeo, this.trunkMat);
+			trunk.position.y = 2.6;
+			trunk.scale.set(1.3, 1.45, 1.3);
+			trunk.castShadow = true;
+			giant.add(trunk);
+
+			const crownA = new THREE.Mesh(this.canopySphereGeo, this.foliagePrimaryMat);
+			crownA.scale.set(2.4, 1.35, 2.2);
+			crownA.position.set(0, 5.8, 0);
+			crownA.castShadow = true;
+			giant.add(crownA);
+
+			const crownB = new THREE.Mesh(this.canopySphereGeo, this.foliageSecondaryMat);
+			crownB.scale.set(1.85, 1.1, 1.8);
+			crownB.position.set(1.7, 5.2, 0.8);
+			crownB.castShadow = true;
+			giant.add(crownB);
+
+			const crownC = new THREE.Mesh(this.canopySphereGeo, this.foliagePrimaryMat);
+			crownC.scale.set(1.6, 1.05, 1.6);
+			crownC.position.set(-1.5, 5.0, -0.7);
+			giant.add(crownC);
+
+			giant.position.set(cliff.x * 0.82, 0, cliff.z);
+			giant.rotation.y = cliff.rotationY;
+			target.add(giant);
+		}
+
+		// Dense Amazonian tropical trees + lush ground ferns/bushes flanking the road
+		for (const treeSpec of layout.trees) {
+			const tree = new THREE.Group();
+			const trunk = new THREE.Mesh(this.rainforestTrunkGeo, this.trunkMat);
+			trunk.position.y = 1.85;
+			trunk.castShadow = true;
+			tree.add(trunk);
+
+			const mat = treeSpec.variant === 0 ? this.foliagePrimaryMat : this.foliageSecondaryMat;
+			const altMat =
+				treeSpec.variant === 0 ? this.foliageSecondaryMat : this.foliagePrimaryMat;
+
+			const crownMain = new THREE.Mesh(this.canopySphereGeo, mat);
+			crownMain.scale.set(1.55, 1.05, 1.5);
+			crownMain.position.y = 4.1;
+			crownMain.castShadow = true;
+			tree.add(crownMain);
+
+			const crownSide = new THREE.Mesh(this.canopySphereGeo, altMat);
+			crownSide.scale.set(1.1, 0.85, 1.1);
+			crownSide.position.set(0.95, 3.6, 0.55);
+			tree.add(crownSide);
+
+			// Dense lush green undergrowth bush at the base
+			const bush = new THREE.Mesh(this.bushGeo, altMat);
+			bush.scale.set(1.35, 0.75, 1.25);
+			bush.position.set(-0.6, 0.55, 0.4);
+			tree.add(bush);
+
+			tree.position.set(treeSpec.x, 0, treeSpec.z);
+			tree.scale.setScalar(treeSpec.scale * 0.95);
+			target.add(tree);
+		}
+	}
+
+	/**
+	 * Pantanal Wetlands: flooded lakes, floating giant lily pads & low green marsh plants — NO mountains!
+	 */
+	private hydratePantanalProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+		// Floating Pantanal lily pads (vitórias-régias) scattered across the flooded lakes
+		for (const cliff of layout.cliffs) {
+			const cluster = new THREE.Group();
+			for (let k = 0; k < 3; k += 1) {
+				const pad = new THREE.Mesh(this.lilyPadGeo, this.lilyPadMat);
+				const angle = cliff.rotationY + k * 2.1;
+				const dist = k === 0 ? 0 : 2.1 + k * 0.6;
+				const padScale = 0.7 + ((k * 37) % 10) * 0.06;
+				pad.position.set(Math.cos(angle) * dist, 0.19, Math.sin(angle) * dist);
+				pad.scale.set(padScale, 1, padScale);
+				cluster.add(pad);
+
+				if (k === 0) {
+					const flower = new THREE.Mesh(this.lilyFlowerGeo, this.lilyFlowerMat);
+					flower.position.set(0, 0.34, 0);
+					cluster.add(flower);
+				}
+			}
+			cluster.position.set(cliff.x * 0.72, 0, cliff.z);
+			target.add(cluster);
+		}
+
+		// Low green marsh plants, reeds/cattails & aquatic shrubs rising out of the floodwater
+		for (const treeSpec of layout.trees) {
+			const marsh = new THREE.Group();
+			const mat = treeSpec.variant === 0 ? this.foliagePrimaryMat : this.foliageSecondaryMat;
+
+			// Low rounded marsh bush
+			const lowShrub = new THREE.Mesh(this.bushGeo, mat);
+			lowShrub.scale.set(1.25, 0.62, 1.2);
+			lowShrub.position.set(0, 0.42, 0);
+			lowShrub.castShadow = true;
+			marsh.add(lowShrub);
+
+			// Cluster of low green reeds/cattails
+			for (let r = 0; r < 4; r += 1) {
+				const reed = new THREE.Mesh(this.reedStemGeo, this.foliageSecondaryMat);
+				const a = r * 1.55 + treeSpec.z;
+				reed.position.set(Math.cos(a) * 0.65, 0.75, Math.sin(a) * 0.65);
+				reed.rotation.z = (r - 1.5) * 0.12;
+				marsh.add(reed);
+			}
+
+			marsh.position.set(treeSpec.x, 0.08, treeSpec.z);
+			marsh.scale.setScalar(treeSpec.scale * 0.85);
+			target.add(marsh);
+		}
+	}
+
+	/**
+	 * Sertão Drought: sun-baked yellow/orange/red/brown mesas, mandacaru cacti & dry caatinga scrub.
+	 */
+	private hydrateSertaoProps(target: THREE.Group, layout: ProceduralSegmentLayout): void {
+		// Low flat-topped terracotta / red-brown sandstone mesas (no snow caps)
+		for (const cliff of layout.cliffs) {
+			const mesa = new THREE.Mesh(this.cliffRockGeo, this.cliffMat);
+			mesa.scale.set(cliff.radius * 0.95, cliff.height * 0.28, cliff.radius * 0.9);
+			mesa.position.set(cliff.x, cliff.height * 0.14, cliff.z);
+			mesa.rotation.y = cliff.rotationY;
+			mesa.receiveShadow = true;
+			target.add(mesa);
+		}
+
+		// Mandacaru cacti & dry orange-brown caatinga scrub bushes
+		for (const treeSpec of layout.trees) {
+			const group = new THREE.Group();
+			if (treeSpec.variant === 0) {
+				// Mandacaru cactus with two characteristic side arms
+				const stem = new THREE.Mesh(this.cactusTrunkGeo, this.cactusMat);
+				stem.position.y = 1.55;
+				stem.castShadow = true;
+				group.add(stem);
+
+				const armL = new THREE.Mesh(this.cactusArmGeo, this.cactusMat);
+				armL.position.set(-0.55, 1.85, 0);
+				armL.rotation.z = 0.45;
+				armL.castShadow = true;
+				group.add(armL);
+
+				const armR = new THREE.Mesh(this.cactusArmGeo, this.cactusMat);
+				armR.position.set(0.55, 1.45, 0);
+				armR.rotation.z = -0.45;
+				armR.castShadow = true;
+				group.add(armR);
+			} else {
+				// Dry brown/orange caatinga scrub bush
+				const scrubA = new THREE.Mesh(this.bushGeo, this.dryScrubMat);
+				scrubA.scale.set(1.15, 0.72, 1.1);
+				scrubA.position.y = 0.48;
+				scrubA.castShadow = true;
+				group.add(scrubA);
+
+				const scrubB = new THREE.Mesh(this.bushGeo, this.foliageSecondaryMat);
+				scrubB.scale.set(0.8, 0.55, 0.85);
+				scrubB.position.set(0.75, 0.36, 0.35);
+				group.add(scrubB);
+			}
+			group.position.set(treeSpec.x, 0, treeSpec.z);
+			group.scale.setScalar(treeSpec.scale * 0.9);
+			target.add(group);
+		}
+
+		const lm = layout.landmark;
+		if (lm.kind === "rock_cluster") {
+			const rock = new THREE.Mesh(this.rockGeo, this.cliffMat);
+			rock.scale.set(1.75, 0.95, 1.45);
+			rock.position.set(lm.x, 0.55, lm.z);
+			rock.rotation.y = lm.rotationY;
+			rock.castShadow = true;
+			rock.receiveShadow = true;
+			target.add(rock);
 		}
 	}
 
@@ -558,13 +825,13 @@ export class MountainEnvironment {
 			peak.scale.set(radius, height, radius * 0.72);
 			peak.position.set(x, baseY + height * 0.35, z);
 			peak.rotation.y = rot;
-			this.backdropRoot.add(peak);
+			this.distantPeaksGroup.add(peak);
 
 			const snow = new THREE.Mesh(farRidgeGeo, this.mountainSnowMat);
 			snow.scale.set(radius * 0.62, height * 0.36, radius * 0.46);
 			snow.position.set(x, baseY + height * 0.78, z);
 			snow.rotation.y = rot + 0.3;
-			this.backdropRoot.add(snow);
+			this.distantPeaksGroup.add(snow);
 		}
 	}
 
@@ -631,11 +898,12 @@ export class MountainEnvironment {
 			seg.group.position.set(curve.offsetX, 0, threeZ);
 			seg.group.rotation.y = curve.yaw;
 
-			const key = `${runSeed}:${worldSegIndex}`;
+			const segBiomeId = getBiomeForDistance(Math.max(0, worldSegmentZ), runSeed).id;
+			const key = `${runSeed}:${worldSegIndex}:${segBiomeId}`;
 			if (seg.hydratedKey !== key) {
 				seg.hydratedKey = key;
 				const layout = generateEnvironmentSegment(runSeed, worldSegIndex);
-				this.hydrateSegmentProps(seg.dynamicProps, layout);
+				this.hydrateSegmentProps(seg.dynamicProps, layout, segBiomeId);
 			}
 		}
 
@@ -648,6 +916,26 @@ export class MountainEnvironment {
 		}
 
 		const { current, next, blend } = getBiomeBlend(playerZ, runSeed);
+
+		// Smoothly hide/flatten distant mountains in Amazon Rainforest & Pantanal Wetlands
+		const mountainFactor =
+			current.mountainFactor + (next.mountainFactor - current.mountainFactor) * blend;
+		this.distantPeaksGroup.visible = mountainFactor > 0.03;
+		this.distantPeaksGroup.scale.y = Math.max(0.05, mountainFactor);
+
+		// Smoothly raise Pantanal floodwater lakes across both road shoulders
+		const floodFactor =
+			current.floodWaterFactor + (next.floodWaterFactor - current.floodWaterFactor) * blend;
+		const showFlood = floodFactor > 0.04;
+		const floodY = -0.32 + floodFactor * 0.46;
+		this.floodWaterMat.opacity = 0.25 + floodFactor * 0.65;
+		for (let i = 0; i < this.segments.length; i += 1) {
+			const fg = this.segments[i]!.floodWaterGroup;
+			fg.visible = showFlood;
+			if (showFlood) {
+				fg.position.y = floodY - 0.14 + Math.sin(elapsed * 1.8 + i * 0.5) * 0.018;
+			}
+		}
 		// Subtle biome tint on textured asphalt + wet glossy reflection sheen during rain
 		this.lerpColor(this.scratchColorA, current.roadHex, next.roadHex, blend);
 		this.roadMat.color.setHex(0xd8dfe8).lerp(this.scratchColorA, 0.28);

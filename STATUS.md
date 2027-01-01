@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2027-01-01  
 > **Current Version:** `0.3.0`  
-> **Current Phase:** v0.3.0 — 25% Gentler Speed & Difficulty Ramp, Randomized 1,000 m Biomes (Snow, Blue Forest, Misty Swamp, Arid Drought), Skate SVG App Icons, macOS `.dmg` & Linux `.AppImage` Packaging!
+> **Current Phase:** v0.3.0 — 25% Gentler Speed & Difficulty Ramp, Randomized 1,000 m Biomes (Alpine Snow, Amazon Rainforest, Pantanal Wetlands, Sertão Drought), Skate SVG App Icons, macOS `.dmg` & Linux `.AppImage` Packaging!
 
 ---
 

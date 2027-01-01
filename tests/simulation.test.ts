@@ -145,7 +145,7 @@ describe("SkatyngSimulation core mechanics", () => {
 		expect(computeDifficultyTier(4800)).toBe(4);
 	});
 
-	test("biomes transition randomly every 1000m across snow, blue forest, swamp, and drought", () => {
+	test("biomes transition randomly every 1000m across snow, amazon rainforest, pantanal wetlands, and sertao drought", () => {
 		expect(getBiomeForDistance(0, 1337).id).toBe("alpine_summit");
 
 		// Never repeats the same biome consecutively across 1,000 m boundaries
@@ -161,7 +161,7 @@ describe("SkatyngSimulation core mechanics", () => {
 			}
 		}
 		expect(seen.has("alpine_summit")).toBe(true);
-		expect(seen.has("blue_forest")).toBe(true);
+		expect(seen.has("amazon_forest")).toBe(true);
 		expect(seen.has("swamp")).toBe(true);
 		expect(seen.has("drought")).toBe(true);
 
