@@ -62,6 +62,8 @@ export class SkatyngPlaytestBot {
 	private readonly rng: SeededRng;
 	private cooldown = 0;
 	private laneSwitchCooldown = 0;
+	private lastSwitchDir: -1 | 0 | 1 = 0;
+	private reverseCooldown = 0;
 
 	public constructor(profile: BotSkillProfile, seed: number) {
 		this.profile = profile;
@@ -75,6 +77,9 @@ export class SkatyngPlaytestBot {
 		}
 		if (this.laneSwitchCooldown > 0) {
 			this.laneSwitchCooldown = Math.max(0, this.laneSwitchCooldown - dt);
+		}
+		if (this.reverseCooldown > 0) {
+			this.reverseCooldown = Math.max(0, this.reverseCooldown - dt);
 		}
 		if (this.profile === "expert") {
 			return this.decideExpert(snapshot);
@@ -514,14 +519,20 @@ export class SkatyngPlaytestBot {
 		}
 
 		const curIdx = player.targetLane + 1;
-		let curBlockedSoon = false;
+		let curCriticalBlocked = false;
+		let curPlannedBlocked = false;
+		const criticalWindow = Math.min(numSlices - 1, switchSlices + 2);
 		for (let k = 0; k <= Math.min(numSlices - 1, leadSlices); k += 1) {
 			if (cellHardBlocked[k]![curIdx]) {
-				curBlockedSoon = true;
+				if (k <= criticalWindow) {
+					curCriticalBlocked = true;
+				}
+				curPlannedBlocked = true;
 				break;
 			}
 		}
-		const curImmediateDanger = curBlockedSoon || dp[0]![curIdx]! <= DEAD / 2;
+		const curCriticalDanger = curCriticalBlocked || dp[0]![curIdx]! <= DEAD / 2;
+		const curImmediateDanger = curCriticalDanger || curPlannedBlocked;
 
 		let bestTargetIdx = curIdx;
 		// When current lane is safe, require a clear collectible advantage (+18) before carving
@@ -650,14 +661,32 @@ export class SkatyngPlaytestBot {
 		}
 
 		if (bestTargetIdx !== curIdx) {
-			const settledInLane = Math.abs(player.x - laneToX(player.targetLane)) < 0.35;
-			if (curImmediateDanger) {
-				this.laneSwitchCooldown = 0.12;
-				return bestTargetIdx < curIdx ? "left" : "right";
+			const dir: -1 | 1 = bestTargetIdx < curIdx ? -1 : 1;
+			const isReversal = this.lastSwitchDir !== 0 && dir !== this.lastSwitchDir;
+			const settledInLane = Math.abs(player.x - laneToX(player.targetLane)) < 0.25;
+
+			if (curCriticalDanger && (!isReversal || this.laneSwitchCooldown <= 0)) {
+				this.laneSwitchCooldown = 0.11;
+				this.lastSwitchDir = dir;
+				this.reverseCooldown = 0.36;
+				return dir < 0 ? "left" : "right";
 			}
-			if (this.laneSwitchCooldown <= 0 && settledInLane) {
-				this.laneSwitchCooldown = 0.38;
-				return bestTargetIdx < curIdx ? "left" : "right";
+			if (curPlannedBlocked && settledInLane && this.laneSwitchCooldown <= 0) {
+				this.laneSwitchCooldown = 0.24;
+				this.lastSwitchDir = dir;
+				this.reverseCooldown = 0.42;
+				return dir < 0 ? "left" : "right";
+			}
+			if (
+				!curImmediateDanger &&
+				settledInLane &&
+				this.laneSwitchCooldown <= 0 &&
+				(!isReversal || this.reverseCooldown <= 0)
+			) {
+				this.laneSwitchCooldown = 0.42;
+				this.lastSwitchDir = dir;
+				this.reverseCooldown = 0.55;
+				return dir < 0 ? "left" : "right";
 			}
 		}
 
