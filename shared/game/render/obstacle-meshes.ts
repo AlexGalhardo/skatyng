@@ -639,43 +639,45 @@ function createBiomeObstacleMesh(
 		biomeId === "drought" ? 0x7c4a21 : biomeId === "swamp" ? 0x4a3b2c : 0x5c3a21,
 		{
 			map: wood.map,
-			bumpMap: wood.bumpMap,
-			bumpScale: 0.08,
-			roughness: biomeId === "swamp" ? 0.62 : 0.9,
+			normalMap: wood.normalMap,
+			normalScale: new THREE.Vector2(1.2, 1.2),
+			roughness: biomeId === "swamp" ? 0.56 : 0.88,
 		},
 	);
 	const mossMat = createStandardMaterial(
 		biomeId === "drought" ? 0xd97706 : biomeId === "swamp" ? 0x65a30d : 0x22c55e,
 		{
-			roughness: 0.82,
-			flatShading: true,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(0.75, 0.75),
+			roughness: 0.78,
+			flatShading: false,
 		},
 	);
 	const darkLeafMat = createStandardMaterial(
 		biomeId === "drought" ? 0x92400e : biomeId === "swamp" ? 0x2d6a4f : 0x15803d,
 		{
-			roughness: 0.85,
-			flatShading: true,
+			roughness: 0.8,
+			flatShading: false,
 		},
 	);
 	const rockPrimaryMat = createStandardMaterial(
 		biomeId === "drought" ? 0xb45309 : biomeId === "swamp" ? 0x4b5548 : 0x475569,
 		{
 			map: rock.map,
-			bumpMap: rock.bumpMap,
-			bumpScale: 0.16,
-			roughness: 0.9,
-			flatShading: true,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(1.35, 1.35),
+			roughness: 0.88,
+			flatShading: false,
 		},
 	);
 	const rockAccentMat = createStandardMaterial(
 		biomeId === "drought" ? 0x9a3412 : biomeId === "swamp" ? 0x364135 : 0x334155,
 		{
 			map: rock.map,
-			bumpMap: rock.bumpMap,
-			bumpScale: 0.14,
-			roughness: 0.92,
-			flatShading: true,
+			normalMap: rock.normalMap,
+			normalScale: new THREE.Vector2(1.25, 1.25),
+			roughness: 0.9,
+			flatShading: false,
 		},
 	);
 
