@@ -1,0 +1,19 @@
+{
+	"name": "@skatyng/desktop",
+	"version": "0.2.0",
+	"description": "Skatyng native Desktop + Steam build powered by Electrobun (Bun + CEF + Steamworks FFI).",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"bun": ">=1.5.0"
+	},
+	"scripts": {
+		"prepare:web": "cd .. && bun run build",
+		"dev": "bun run prepare:web && bunx electrobun dev",
+		"build": "bun run prepare:web && bunx electrobun build",
+		"build:stable": "bun run prepare:web && bunx electrobun build --env=stable"
+	},
+	"dependencies": {
+		"electrobun": "^2.0.8"
+	}
+}

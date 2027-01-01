@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { LANES, OBSTACLE_SPECS } from "../src/game/config/constants.ts";
+import { LANES, OBSTACLE_SPECS } from "../shared/game/config/constants.ts";
 import {
 	PATTERN_TEMPLATES,
 	isPatternSolvable,
 	mirrorLane,
 	selectPatternForTier,
-} from "../src/game/simulation/patterns.ts";
-import { SeededRng } from "../src/game/simulation/rng.ts";
+} from "../shared/game/simulation/patterns.ts";
+import { SeededRng } from "../shared/game/simulation/rng.ts";
 
 describe("Procedural pattern solvability invariants", () => {
 	test("every authored pattern template is mathematically solvable (original & mirrored)", () => {

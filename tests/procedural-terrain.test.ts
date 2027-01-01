@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { generateEnvironmentSegment } from "../src/game/render/procedural-terrain.ts";
+import { generateEnvironmentSegment } from "../shared/game/render/procedural-terrain.ts";
 
 describe("Infinite procedural downhill environment generator", () => {
 	test("generates valid mountain props across arbitrary huge segment indices", () => {
@@ -10,11 +10,11 @@ describe("Infinite procedural downhill environment generator", () => {
 			expect(seg.cliffs.length).toBeGreaterThanOrEqual(2);
 			expect(seg.trees.length).toBeGreaterThanOrEqual(4);
 			for (const tree of seg.trees) {
-				// Trees always stay outside the paved highway + guardrails
-				expect(Math.abs(tree.x)).toBeGreaterThan(6.5);
+				// Trees always stay outside the wide 13.6m paved highway + guardrails
+				expect(Math.abs(tree.x)).toBeGreaterThan(8.8);
 			}
 			for (const cliff of seg.cliffs) {
-				expect(Math.abs(cliff.x)).toBeGreaterThan(13);
+				expect(Math.abs(cliff.x)).toBeGreaterThan(17);
 			}
 		}
 	});

@@ -1,8 +1,8 @@
 # Skatyng — Project Status
 
-> **Last Updated:** 2026-12-30  
-> **Current Version:** `0.1.0`  
-> **Current Phase:** Phases I–V complete — Playable 3D Downhill Prototype `v0.1.0` verified and ready!
+> **Last Updated:** 2027-01-01  
+> **Current Version:** `0.2.0`  
+> **Current Phase:** v0.2.0 — -20° Downhill Slope Camera, Realistic PBR Graphics, Wider Highway, Gradual Difficulty Ramp, Roguelite Upgrades & 6,200-Run Automated Playtest Bot Verified!
 
 ---
 

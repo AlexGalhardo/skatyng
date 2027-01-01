@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { RunSummary } from "../src/game/simulation/types.ts";
+import type { RunSummary } from "../shared/game/simulation/types.ts";
 import {
 	HistoryStore,
 	MAX_HISTORY_RUNS,
 	STORAGE_KEY,
 	type StorageLike,
-} from "../src/game/storage/history-store.ts";
+} from "../shared/game/storage/history-store.ts";
 
 class MemoryStorage implements StorageLike {
 	private map = new Map<string, string>();

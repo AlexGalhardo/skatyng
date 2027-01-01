@@ -4,7 +4,7 @@ import {
 	formatGamepadName,
 	type GamepadButtonLike,
 	type GamepadStateLike,
-} from "../src/game/input/gamepad-mapper.ts";
+} from "../shared/game/input/gamepad-mapper.ts";
 
 function makePad(
 	pressedIndices: number[] = [],

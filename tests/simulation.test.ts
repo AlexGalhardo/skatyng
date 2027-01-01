@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { getBiomeBlend, getBiomeForDistance } from "../src/game/config/biomes.ts";
+import { getBiomeBlend, getBiomeForDistance } from "../shared/game/config/biomes.ts";
 import {
 	PHYSICS_CONFIG,
 	ROAD_CONFIG,
 	computeDifficultyTier,
 	computeTargetSpeed,
 	laneToX,
-} from "../src/game/config/constants.ts";
-import { SkatyngSimulation } from "../src/game/simulation/engine.ts";
-import type { SimulationEvent } from "../src/game/simulation/types.ts";
+} from "../shared/game/config/constants.ts";
+import { SkatyngSimulation } from "../shared/game/simulation/engine.ts";
+import type { SimulationEvent } from "../shared/game/simulation/types.ts";
 
 function stepSeconds(sim: SkatyngSimulation, seconds: number): SimulationEvent[] {
 	const events: SimulationEvent[] = [];
@@ -139,10 +139,10 @@ describe("SkatyngSimulation core mechanics", () => {
 		expect(s10000).toBeLessThanOrEqual(PHYSICS_CONFIG.maxSpeed);
 
 		expect(computeDifficultyTier(0)).toBe(0);
-		expect(computeDifficultyTier(400)).toBe(1);
-		expect(computeDifficultyTier(1000)).toBe(2);
-		expect(computeDifficultyTier(1800)).toBe(3);
-		expect(computeDifficultyTier(3000)).toBe(4);
+		expect(computeDifficultyTier(500)).toBe(1);
+		expect(computeDifficultyTier(1200)).toBe(2);
+		expect(computeDifficultyTier(2200)).toBe(3);
+		expect(computeDifficultyTier(4000)).toBe(4);
 	});
 
 	test("biomes transition cleanly across mountain descent distances", () => {

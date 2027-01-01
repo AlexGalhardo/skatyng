@@ -1,0 +1,18 @@
+{
+	"name": "@skatyng/site",
+	"version": "0.2.0",
+	"description": "Official Skatyng landing page built with Astro 7.5+ for GitHub Pages.",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"bun": ">=1.5.0"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview"
+	},
+	"dependencies": {
+		"astro": "7.5.4"
+	}
+}
